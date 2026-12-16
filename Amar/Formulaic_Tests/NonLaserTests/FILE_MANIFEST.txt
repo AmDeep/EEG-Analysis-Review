@@ -1,0 +1,15 @@
+README.txt	1829 bytes
+figures/model_mae.png	83031 bytes
+figures/nemar_pain_ratings.png	37692 bytes
+figures/pain_band_calibration.png	66870 bytes
+reports/NonLaser_Pain_Statistical_Analysis_Report.docx	220766 bytes
+reproducibility/create_nonlaser_report.py	40106 bytes
+source_materials/EEG_Pain_Scale_Workbook.xlsx	17656 bytes
+source_materials/Nonlaser_EEG_Pain_Formula_Validation.md	17661 bytes
+source_materials/Nonlaser_EEG_Pain_Formula_Validation.zip	8278 bytes
+source_materials/additional_open_dataset_registry.csv	8607 bytes
+source_materials/empirical_formulae.py	31870 bytes
+source_materials/expanded_analysis.py	12427 bytes
+source_materials/formula_catalog.json	19330 bytes
+source_materials/non_laser_pain_datasets(1).xlsx	20743 bytes
+workbooks/NonLaser_Pain_Statistical_Analysis_Workbook.xlsx	43455 bytes
