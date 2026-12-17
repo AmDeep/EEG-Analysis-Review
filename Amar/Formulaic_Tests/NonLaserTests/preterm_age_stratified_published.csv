@@ -1,0 +1,4 @@
+PMA_group,n,accuracy_mean,accuracy_sd,AUC_mean,AUC_sd
+Youngest ≤31w6d,27,0.76,0.12,0.8,0.1
+Middle 32w0d–33w6d,20,0.7,0.21,0.76,0.24
+Oldest ≥34w0d,25,0.82,0.16,0.9,0.12

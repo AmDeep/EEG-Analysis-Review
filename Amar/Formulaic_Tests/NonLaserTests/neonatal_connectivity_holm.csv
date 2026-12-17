@@ -1,0 +1,13 @@
+measure,pair,frequency_hz,r,p,p_holm
+Phase slope index,T7-P4,30-35,0.593,5e-05,0.0006000000000000001
+Imaginary coherence,Fz-CP5,30-40,0.57,0.00013,0.0014299999999999998
+Imaginary coherence,FC1-TP10,8-10,0.551,0.00023,0.0023
+Imaginary coherence,CP6-Cz,20-30,0.547,0.00026,0.0023399999999999996
+Imaginary coherence,Fz-F3,30-40,0.525,0.00051,0.00408
+Phase slope index,CP6-F8,3-4,0.5,0.00101,0.00707
+Phase slope index,P7-P8,12-20,-0.499,0.00104,0.00707
+Envelope correlation,T7-FT10,broad,0.499,0.00104,0.00707
+Phase slope index,TP9-P3,6-8,0.498,0.00106,0.00707
+Imaginary coherence,Fp1-FT10,20-30,-0.487,0.00145,0.00707
+Imaginary coherence,O2-Cz,35-40,-0.482,0.00164,0.00707
+Imaginary coherence,P8-FC6,12-30,-0.469,0.00226,0.00707

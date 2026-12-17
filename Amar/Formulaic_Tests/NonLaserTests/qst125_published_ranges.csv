@@ -1,0 +1,9 @@
+measure,min,max,unit,lower_limit_count,upper_limit_count,censor_pct
+von Frey,2.6,300.0,g,0,38,30.4
+Heat,39.4,49.8,°C,0,0,0.0
+Cold,0.0,28.1,°C,30,0,24.0
+Pressure,15.4,103.0,N/cm²,0,0,0.0
+Current,0.6,7.0,mA,0,0,0.0
+von Frey + capsaicin,1.61,300.0,g,0,21,16.8
+Heat + capsaicin,32.0,48.3,°C,1,0,0.8
+Cold + menthol,0.0,30.3,°C,19,0,15.2

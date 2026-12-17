@@ -1,0 +1,10 @@
+study,validation,accuracy
+Mari 2023,CV,0.7318
+Mari 2023,External matched,0.6832
+Mari 2023,External changed,0.6042
+Roué 2025,Held-out test,0.9
+Preterm 2025,Youngest PMA,0.76
+Preterm 2025,Middle PMA,0.7
+Preterm 2025,Oldest PMA,0.82
+Han 2021,LOOCV,0.925373
+Gram 2017,Internal,0.65

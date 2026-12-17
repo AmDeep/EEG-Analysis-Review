@@ -1,0 +1,8 @@
+model,MAE,RMSE,R2,Pearson_r,prediction_SD,EEG_only
+Mean baseline,2.283,2.633,-0.017,,0.0,False
+EEG Ridge,2.243,2.594,0.012,0.153,0.307,True
+EEG MLP,2.233,2.588,0.017,0.158,0.298,True
+Paired-baseline Ridge,2.244,2.599,0.009,0.133,0.402,True
+Paired-baseline spline Ridge,2.247,2.6,0.008,0.134,0.36,True
+Multimodal Ridge,2.263,2.635,-0.018,0.162,0.946,False
+Multimodal spline Ridge,2.269,2.634,-0.018,0.166,0.956,False
