@@ -1,0 +1,91 @@
+MUNICH DATASET AND RESULTS
+
+Question: does increasing laser pulse energy increase EEG-feature or Nurovo-score variance?
+
+Processed cohort: 165 people, 327 sessions, 25728 retained trials.
+Doses are fixed across participants: 2.5, 3.0, 3.5 and 4.0 J. Joules describe pulse energy.
+Identical energy does not imply identical pain. See rating_summary_by_energy.csv, including zero ratings.
+Source: https://osf.io/z2h86/ ; paper: https://doi.org/10.1371/journal.pbio.3003948
+
+RESULTS OF OUR REANALYSIS (not values copied from the paper)
+
+Session 1: primary Stage 18 ridge score
+  Eligible participants with at least 8 retained trials at every dose: 164.
+  Across-person high/low variance ratio: 32.931 (95% CI 24.704-44.085; paired dispersion q=1.739e-30).
+  Within-person high/low variance ratio: 1.582 (95% CI 1.450-1.731; q=7.179e-19).
+  Ratios above 1 mean more variation at 4.0 J than at 2.5 J; below 1 mean less.
+  Variance of participant means increased at every dose: True.
+  Held-out score correlation: dose r=0.391; pain-rating r=0.403.
+  Energy levels with a declining score over trial order at q<0.05: 3/4.
+  Normalized EEG features with high>low dispersion/variance and q<0.05: 60 across people; 22 within people.
+  After trial-order adjustment: across-person ratio 33.004; within-person ratio 1.553.
+
+Session 2: primary Stage 18 ridge score
+  Eligible participants with at least 8 retained trials at every dose: 162.
+  Across-person high/low variance ratio: 23.591 (95% CI 17.790-31.160; paired dispersion q=2.475e-27).
+  Within-person high/low variance ratio: 1.544 (95% CI 1.402-1.697; q=2.39e-15).
+  Ratios above 1 mean more variation at 4.0 J than at 2.5 J; below 1 mean less.
+  Variance of participant means increased at every dose: True.
+  Held-out score correlation: dose r=0.408; pain-rating r=0.417.
+  Energy levels with a declining score over trial order at q<0.05: 3/4.
+  Normalized EEG features with high>low dispersion/variance and q<0.05: 61 across people; 21 within people.
+  After trial-order adjustment: across-person ratio 23.575; within-person ratio 1.490.
+
+HOW TO READ THESE RESULTS
+Across-person variation measures dispersion of each person's mean at a given dose.
+Within-person variation measures trial-to-trial variability within a person at that dose.
+The latter ratio is a geometric mean of paired individual variance ratios. These are different questions.
+Confidence intervals resample whole participants, preserving all four doses.
+The bootstrap treats fitted held-out scores as fixed; it does not refit models in each resample.
+FDR q values adjust
+for multiple tests within the score family or feature family separately. High/low contrasts alone
+do not establish a monotonic four-dose relationship; see four_dose_trends_1s.csv.
+
+PROCESSING AND SCORE
+Raw acquisition is 1,000 Hz with a 250 Hz low-pass. We filter continuous EEG at 0.5-120 Hz,
+notch 50 Hz, resample to 500 Hz, interpolate label-blind bad channels, restore FCz and average-reference.
+ICA uses 25 components and conservative Fp1/Fp2 ocular proxies because there are no recorded EOG channels.
+Epochs are aligned to actual Laser markers, with -1 to 0 s baseline and 0 to 1 s response.
+Primary artifact rejection is +/-150 uV across scalp channels; +/-100 uV and no-rejection checks are provided.
+Features and baseline normalization follow the original repository. Normalization is within person AND session.
+Gamma is available, although high-frequency scalp EEG remains susceptible to muscle contamination.
+A one-second window provides limited resolution for delta; delta effects can include evoked waveforms.
+Scores use participant-separated five-fold validation repeated three times. Both sessions of a person
+always stay together. Feature scaling and score weights use training participants only. Test-person
+normalization uses their batch of unlabeled baseline windows. Scores are 50 + 10 training-reference SDs,
+not clinical 0-100 pain ratings. The focused ERP/gamma score is secondary.
+
+HABITUATION AND ROBUSTNESS
+The design interleaves doses within blocks, moves the laser site, jitters intervals, and includes a break.
+It also has familiarization pulses. These methods do not establish absence of adaptation.
+habituation_1s.csv reports dose-specific trial-order trends. variance_tests_1s.csv includes
+adaptation_variance_1s.csv tests early/late variance changes at the same physical energy.
+order-adjusted, early/late, strict-QC, baseline-control, raw-scale and common-reference holdout checks.
+A separate sensitivity check excludes recordings with restarted experiment markers.
+Other exploratory checks remove dose-specific age/sex associations or restrict to sessions with no
+medication listed in the released table. A blank medication entry does not verify absence of medication.
+Four-dose trend tables include a sampling-error subtraction for variance of participant means.
+Results should be interpreted across these checks and both sessions, not by a single favorable p value.
+The 600 ms analysis is a window-length sensitivity check. Sessions are not treated as independent people.
+
+DATA AUDIT
+The repository README lists 3.4 J once; its event dictionary explicitly maps S3 to 3.5 J, agreeing with
+the paper. We use the event dictionary. Missing laser pulses and missing/ambiguous ratings are audited;
+The public inventory contains 327 pain recordings from 165 people (165 first visits and 162 second visits).
+Participant 077 has no released pain recording, although the README only flags their second visit.
+a missing rating does not discard otherwise usable EEG. Our cohort/QC can differ from the paper's 161.
+See processing_status.json, subject logs/QC files, retention_by_energy.csv and trial_audit.csv.
+
+FILES
+score_intensity_spread.png: score means and both kinds of spread, separately by session.
+feature_variance_ratios.png: high/low variance ratios for a predefined selection of EEG features.
+*_by_energy.png: feature trial scatter and individual participant curves.
+variance_tests_1s.csv: primary ratios and sensitivity checks.
+four_dose_trends_1s.csv: dose-trend tests, not just endpoint contrasts.
+scored_trials_1s.csv: retained trial data and held-out scores.
+score_correlations_1s.csv: score relationships to dose and subjective ratings.
+session_agreement.csv: agreement between recordings from the same people.
+mean_random_slope_models_session*.csv: historical mixed-model mean/individual-slope follow-up.
+
+The previous bsv86 raw download was removed as requested. Its results/scripts and small provenance
+files were preserved under stage23_bsv86. This analysis does not overwrite the old Zhao demo.

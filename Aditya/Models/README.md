@@ -1,1 +1,5 @@
+# EEG models
 
+- [CNNs](CNNs/README.md), [KNNs](KNNs/README.md) and [tree models](RandomForest+GB/README.md) document the classifier experiments.
+- [Plots](Plots/README.md) covers model visualizations.
+- [Variance Modeling](Variance%20Modeling/README.md) covers baseline normalization, response scores, replication datasets and partner-lab analysis. The [laser comparison](Variance%20Modeling/stage32_laser_perception/results.md) separates delivered energy from perceived pain.

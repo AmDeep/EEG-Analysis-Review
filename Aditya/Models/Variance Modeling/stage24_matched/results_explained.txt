@@ -1,0 +1,108 @@
+Why the new dataset looks different from Zhao: follow-up results
+
+We tested whether the difference comes from filtering or the way we measure
+the EEG response. The answer is: measurement choice explains part of it,
+but applying a common final filter does not remove the large dataset difference.
+
+1. Changing the filter did not restore the strong voltage-SD trend
+
+We processed the same retained trials from the new dataset using a final
+1-30 Hz filter and 250 Hz sampling, then applied that same final processing
+to the saved Zhao epochs. The comparison uses the same Cz channel and feature
+definitions. Zhao's two within-person cohorts contain 124 people and 10,984
+trials; the new dataset contains 51 people and 2,950 retained trials.
+
+The new dataset's average change in voltage SD remained small and did not
+show a clear high-versus-low increase. The Zhao trend remained much stronger.
+The 30 Hz cutoff therefore does not, by itself, explain the difference.
+
+This is a matched FINAL-processing comparison. The earlier artifact removal
+was different between studies, and additional filtering used cached two-second
+epochs rather than continuous raw data. The physical stimulus ranges also
+remain different. We have not isolated a single biological cause.
+
+2. Focused N2 and P2 measurements do show an intensity response
+
+Our earlier plots used a broad peak-to-peak feature and subtracted the same
+peak measure from a baseline window. We now also use fixed windows from the
+published study: N2 at 180-210 ms and P2 at 290-320 ms, measured at Cz.
+
+Using equal weight for each participant, P2-minus-N2 window means increased
+from approximately 4.50 microvolts at low intensity to 5.13 at medium and
+5.95 at high intensity. The paired mean comparison survives correction for
+the follow-up tests. N2 magnitude and P2 amplitude each increased as well.
+
+So the earlier statement that the response was fairly flat needs qualification:
+there IS an average ERP response increase. It is clearer with focused window
+measurements than with broadband voltage SD.
+
+3. Focused gamma did not make a large difference
+
+We measured 70-90 Hz power using 250 ms Hann windows centered between 150
+and 350 ms, at Cz and at the paper's Cz/FCz/C2 electrode group. We checked
+raw response power, baseline power, power change, and a log response/baseline
+ratio. The gamma pattern was small and was not a clear, monotonic improvement
+over the earlier whole-second gamma measure.
+
+4. The focused score improves, but prediction remains weak
+
+Held-out intensity correlations in the new dataset were:
+
+  Original Stage 18 14-feature score:                    r = 0.041
+  Fixed N2/P2 window score:                              r = 0.079
+  Fixed N2/P2 windows plus focused gamma:                 r = 0.082
+  Fixed N2/P2 windows with per-person baseline-SD scaling:r = 0.065
+  Baseline-SD-scaled N2/P2 plus gamma:                    r = 0.064
+
+Most of the improvement comes from the ERP measurements, not added gamma.
+The baseline controls also show that normalization contributes to the result;
+we cannot attribute the entire change to shorter response windows alone.
+All these scores were fitted on training participants and tested on held-out
+participants. This is still an exploratory follow-up, not independent clinical
+validation or evidence of accurate single-trial pain measurement.
+
+5. The variance answer now has an important distinction
+
+For the focused ERP-plus-gamma score, high-versus-low variance was:
+
+  Across people: 1.55 times, with a 95% interval of 1.16-2.20.
+  Within people: 0.98 times, with a 95% interval of 0.88-1.09.
+
+The across-person dispersion comparison survives FDR correction within the
+seven-score follow-up family (q approximately 0.043), and remains similar
+after trial-order adjustment. This supports a modest across-person spread
+increase for the focused score. It does NOT establish increasing trial-to-
+trial variability within the same person.
+
+The finding also depends on normalization. With per-person baseline-SD scaling,
+the focused ERP-plus-gamma score has an across-person variance ratio of about
+1.37; its corrected dispersion test is not significant (q approximately 0.129).
+The original Stage 23 analysis and these follow-up tests use different feature
+and testing families, so their corrected p-values are not interchangeable.
+
+What we can now say
+
+"The new dataset does contain an intensity-dependent ERP response. Better
+targeted measurements reveal it, although prediction is still weak. The focused
+score shows a modest increase in spread across people, but not within-person
+trial variance. Common final filtering does not make the new dataset behave
+like Zhao. Measurement definition, baseline normalization, and differences in
+the available stimulus contrasts all matter; the exact remaining cause is
+not established."
+
+Files to view
+
+filtering_and_targeted_results.png: filtering, ERP, gamma and score comparisons.
+matched_dataset_trends.png: the new dataset and Zhao under common final processing.
+targeted_score_spread.png: mean score versus spread across and within people.
+score_comparison.csv, mean_trends.csv, variance_comparison.csv: numerical results.
+
+For scoring, Zhao's low/middle/high comparison selects each person's lowest,
+nearest-to-midrange, and highest observed energies using energy labels alone.
+It retains 6,268 trials. This matches the number of categories, not physical
+dose or perceived pain. Its larger correlation should not be interpreted as
+a controlled experiment showing why the datasets differ.
+
+Methods source: https://www.nature.com/articles/s41467-018-06875-x
+Bootstrap score intervals condition on the fitted held-out predictions;
+models were not retrained inside each participant-bootstrap sample.

@@ -1,0 +1,9 @@
+numpy
+pandas
+scipy
+antropy
+statsmodels
+matplotlib
+mne
+scikit-learn
+umap-learn

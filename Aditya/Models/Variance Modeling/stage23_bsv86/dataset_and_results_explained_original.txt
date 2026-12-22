@@ -1,0 +1,115 @@
+The new EEG pain dataset and what we found
+
+Follow-up note: the original analysis below uses the broad Stage 18 features.
+Additional testing with focused N2/P2 windows found a clearer average response
+increase and modest across-person variance growth in a focused score. It did
+not find increased within-person trial variance. Read the updated explanation
+in stage24_matched/results_explained.txt for those results and their limitations.
+
+Why we looked for a new dataset
+
+Our earlier analysis used the Zhao dataset. The final processed files we used
+had a 30 Hz low-pass filter, which removes much of the gamma band. The pooled
+data also combined experiments with different procedures. We wanted to test
+whether the earlier increase in variance with stimulus intensity would appear
+in an independent dataset with broader EEG bandwidth and a consistent task.
+
+One clarification: Zhao's raw recordings retain more bandwidth. The 30 Hz
+restriction applies to the final derivatives we used, not all available data.
+
+What the new dataset contains
+
+We selected "Brain mediators of pain," published by Tiemann and colleagues
+in 2018. It contains EEG from 51 healthy adults receiving brief laser stimuli
+on the back of the left hand. Laser stimulation activates nociceptive pathways,
+making this a study of experimentally induced acute pain rather than chronic
+pain in patients.
+
+We used the perception task, where participants verbally rated each stimulus.
+Each person received 60 stimuli: 20 low, 20 medium, and 20 high. These levels
+were individually calibrated to target pain ratings of 30, 50, and 70 out of
+100. Those are calibration targets, not the ratings actually reported on every
+trial. Low, medium, and high also do not represent identical physical energies
+across people. Individual trial energies were not supplied in the files we
+downloaded, so we analyzed the three ordered levels without calling them Joules.
+
+The raw EEG was sampled at 1,000 Hz with a 250 Hz acquisition low-pass filter.
+This permits analysis above 30 Hz, including gamma. Our analysis preserved
+frequencies through 100 Hz, with a notch around 50 Hz to reduce electrical
+interference. Short analysis windows still limit estimates of slow delta activity.
+
+What about habituation?
+
+Habituation means a response changes as stimulation is repeated. Intensities
+were interleaved, stimulus intervals varied, and the laser spot was moved to
+reduce adaptation. These precautions do not guarantee its absence.
+
+The study included four tasks. Only 13 people performed perception first;
+the other 38 had already completed another pain task. We therefore checked
+trial order, prior stimulation, early versus late trials, and the first-task
+group separately. Even the first-task group had undergone preliminary calibration.
+
+What we did
+
+We aligned each trial to the actual laser pulse. This matters because the
+intensity command appeared about one second earlier. We compared one second
+before the pulse with one second afterward, following artifact correction and
+quality screening. Of 3,060 trials, 2,950 remained.
+
+We extracted 73 feature measures, including spectral power, signal complexity,
+connectivity measures, and the N2-P2 evoked response. We also rebuilt the Nurovo
+scores using rank, correlation, and ridge weighting. The main score was the
+Stage 18 ridge version, using its 14 review-based features.
+
+Scores were evaluated on participants excluded from training. The score scale
+uses a reference mean of 50 and 10 points per reference standard deviation;
+it is not a clinical pain rating out of 100.
+
+We separated two questions: does the average response increase, and does its
+spread increase? A larger average does not automatically mean greater variance.
+We examined both differences between people's average responses and trial-to-
+trial variability within each person. Fifty participants had enough retained
+trials at every intensity for the primary variance comparison.
+
+What the results showed
+
+For the main Nurovo score, high-intensity variance divided by low-intensity
+variance was:
+
+  Across people: 1.24, with a 95% confidence interval of 0.96 to 1.66.
+  Within people: 1.03, with a 95% confidence interval of 0.88 to 1.21.
+
+A ratio of 1 means equal variance. Both intervals include 1, so these results
+do not clearly establish increasing score variance.
+
+None of the 73 feature measures showed a within-person variance increase
+after correction for multiple comparisons. One exploratory delta-power
+measure showed increased across-person dispersion: approximately 1.73 times
+the low-intensity variance. Short-window delta power can include the evoked
+waveform, so this does not demonstrate a general effect across EEG bands.
+
+Some average responses did increase, including N2-P2 amplitude. However, the
+main score tracked stimulus level weakly in held-out participants: correlation
+r = 0.041. Its correlation with reported pain ratings was r = 0.150. That weak
+intensity relationship limits how strongly we can interpret the negative result.
+
+How to explain the conclusion
+
+"We repeated the feature and score variance analysis on an independent laser-
+pain dataset that preserves gamma frequencies. We did not find convincing
+evidence that increasing intensity generally increases Nurovo-score variance
+or within-person feature variance. There was one exploratory delta-power
+finding, but the earlier broad pattern did not reproduce. This does not prove
+variance never increases: the new dataset has only three personalized levels,
+possible repetition effects, and a weak score-intensity relationship."
+
+We also checked shorter response windows, different screening thresholds,
+trial order, and prior exposure. These checks did not establish a consistent
+general score-variance effect. The analysis does not establish that gamma is
+unimportant or that the score is ready for clinical pain measurement.
+
+Sources and detailed results
+
+Dataset: https://osf.io/bsv86/
+Paper: https://www.nature.com/articles/s41467-018-06875-x
+Local results and figures: stage23_bsv86/report.html

@@ -1,0 +1,13 @@
+numpy==2.5.4
+pandas==3.0.5
+scipy==1.18.1
+antropy==0.2.3
+statsmodels==0.15.0
+matplotlib==3.11.2
+mne==1.13.2
+scikit-learn==1.9.1
+pyriemann==0.12
+openpyxl==3.1.5
+numba==0.68.0
+threadpoolctl==3.7.0
+patsy==1.0.3

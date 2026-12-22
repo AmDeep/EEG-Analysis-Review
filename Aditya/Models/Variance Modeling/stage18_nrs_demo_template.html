@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nurovo NRS Pain Score</title>
+<style>
+:root{
+  --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --neutral:#f0efec;
+  --base:#898781; --pain:#2a78d6; --up:#e34948; --down:#2a78d6; --pain-bg:rgba(42,120,214,.09); --base-bg:rgba(137,135,129,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root{--page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --neutral:#383835; --pain:#3987e5; --up:#e66767; --down:#3987e5;
+  --pain-bg:rgba(57,135,229,.14); --base-bg:rgba(137,135,129,.14);}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px clamp(16px,4vw,48px)}
+h1{font-size:22px;margin:0 0 4px} h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--ink2);max-width:80ch;margin:0 0 18px}
+.card{background:var(--surface);border:1px solid var(--grid);border-radius:10px;padding:16px;margin-bottom:16px}
+.controls{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;margin-bottom:16px}
+.ctl label{display:block;font-size:12px;color:var(--ink2);margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button.chip,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:5px 10px;cursor:pointer}
+button.chip[aria-pressed="true"]{background:var(--pain);border-color:var(--pain);color:#fff}
+button.chip small{opacity:.8}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--ink2);margin-top:6px;flex-wrap:wrap}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+svg text{fill:var(--muted);font-size:11px}
+.big{font-size:64px;font-weight:650;line-height:1;margin:6px 0}
+.bar100{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--neutral),var(--pain));margin:12px 0 4px}
+.bar100 i{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:var(--ink);transform:translateX(-2px)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.kv{display:flex;justify-content:space-between;border-top:1px solid var(--grid);padding:6px 0;font-size:13px}
+.kv span:first-child{color:var(--ink2)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:860px}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{font-size:12px;color:var(--ink2);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+td.name{white-space:normal;min-width:190px} td.name b{font-weight:600} td.name small{display:block;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.pct{color:var(--muted);font-size:12px}
+.track{position:relative;width:150px;height:18px;margin-left:auto}
+.track:before{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:var(--grid)}
+.track .seg{position:absolute;top:7px;height:4px;background:var(--axis);border-radius:2px}
+.track .d{position:absolute;top:3px;width:12px;height:12px;border-radius:50%;transform:translateX(-6px);border:2px solid var(--surface)}
+.cbar{position:relative;width:200px;height:18px;margin-left:auto}
+.cbar:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--axis)}
+.cbar b{position:absolute;top:3px;height:12px}
+.tot td{font-weight:650;border-bottom:none;border-top:2px solid var(--axis)}
+.note{color:var(--ink2);font-size:12px;max-width:90ch;margin-top:10px}
+#tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--axis);border-radius:6px;padding:5px 8px;font-size:12px;display:none;z-index:9;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+</style>
+</head>
+<body>
+<h1>Nurovo Pain Score Explorer · NRS-weighted</h1>
+<p class="sub">Each trial's EEG is measured twice: in the 1 s <b>before</b> the laser (baseline) and the 1 s <b>after</b> it (pain window). For 14 EEG metrics we take the change, weight it by how strongly that metric tracks the person's <b>own reported pain</b> (NRS, 0-10), and add everything up into one pain score. This is the NRS version of the explorer: every rank, sign and weight was fit to pain ratings, not laser energy. The score has no upper limit: 50 is a typical trial and every 10 points is one standard deviation, so a bigger response just reads higher.</p>
+
+<div class="controls card">
+  <div class="ctl"><label>Example trial (reported pain, kind of response)</label><div class="chips" id="examples"></div></div>
+  <div class="ctl"><label>Weighting</label><div class="chips" id="schemes"></div></div>
+  <div class="ctl"><label>EEG channels (stacked, same µV scale)</label><div class="chips" id="chans"></div></div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2 id="eegTitle">EEG</h2>
+    <svg id="eeg" width="100%" height="300" role="img" aria-label="EEG trace of the selected trial with baseline and pain windows"></svg>
+    <div class="legend"><span><i class="sw" style="background:var(--base)"></i>Baseline window (-1 to 0 s)</span><span><i class="sw" style="background:var(--pain)"></i>Pain window (0 to 1 s, laser at 0)</span></div>
+  </div>
+  <div class="card">
+    <h2>Pain score</h2>
+    <div class="big" id="score">–</div>
+    <div class="bar100"><i id="marker"></i></div>
+    <div class="scale"><span>20</span><span>50 · typical</span><span>100 →</span></div>
+    <div class="scale" style="margin-top:2px"><span>Bar is drawn from 20 to 100 for display only; the score itself has no limit.</span></div>
+    <div style="margin-top:14px">
+      <div class="kv"><span>Sum of metric contributions</span><b class="num" id="sum">–</b></div>
+      <div class="kv"><span>Reported pain (NRS)</span><b class="num" id="nrs">–</b></div>
+      <div class="kv"><span>Laser energy delivered</span><b class="num" id="laser">–</b></div>
+      <div class="kv"><span>Subject</span><b id="subj">–</b></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Metric by metric</h2>
+  <div class="tablewrap"><table id="tbl"></table></div>
+  <p class="note"><b>Baseline / In pain</b>: the metric's value in each window, with its percentile (0-100) among all windows in the dataset. <b>Change (z)</b>: pain minus baseline, divided by this subject's usual baseline spread. <b>Weight</b> comes from the metric's correlation with NRS; hover a row to compare with its laser correlation. <b>Contribution</b> = weight × change (compared with a typical trial), so a metric that <i>falls</i> with intensity but has a negative weight still pushes the score up. <b>Score</b> = 50 + 10 × (sum − average sum) ÷ SD of the sum across all <span id="ntr"></span> rated trials. 50 is typical, +10 is one SD more intense; there is no ceiling or floor.</p>
+</div>
+
+<div class="card">
+  <h2>Does the score follow reported pain? Average score by NRS rating</h2>
+  <svg id="curve" width="100%" height="240" role="img" aria-label="Average pain score by NRS rating"></svg>
+  <p class="note">Ratings are rounded to the nearest whole number for this curve. A single trial is noisy: the same rating comes with a wide range of scores, which is why the "weak responder" examples exist. Part of this trend reflects differences between people and studies, not just one person's response.</p>
+</div>
+
+<div class="card">
+  <h2>Does fitting to NRS help? Held-out subjects, agreement with NRS</h2>
+  <div class="tablewrap"><table id="cvtbl" style="min-width:520px"></table></div>
+  <p class="note">5-fold cross-validation grouped by subject: weights are fit on 4/5 of the people and scored on the held-out 1/5. <b>Across trials r</b> is the correlation between score and NRS over all held-out trials. <b>Within person ρ</b> is the average per-person rank correlation, for people who gave at least 3 different ratings.</p>
+</div>
+<div id="tip"></div>
+
+<script>
+const D = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const tip = $("tip");
+// example list for the CURRENT weighting: trial data + the tag that is true for that scheme
+const exList = () => D.example_sets[state.scheme].map(e => Object.assign({}, D.trials[e.id], {tag:e.tag, id:e.id}));
+const NS = "http://www.w3.org/2000/svg";
+const SCHEME_NAME = {rank:"Rank (1-14)", r_weighted:"Correlation-weighted", ridge:"Learned (ridge)"};
+let state = {ex:0, scheme:"rank", chs:["Cz","C3","C4"]};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function showTip(e, html){tip.innerHTML = html; tip.style.display="block";
+  tip.style.left = Math.min(e.clientX+14, innerWidth-tip.offsetWidth-8)+"px"; tip.style.top = (e.clientY+14)+"px";}
+function hideTip(){tip.style.display="none";}
+function el(tag, attrs, parent){const n=document.createElementNS(NS,tag); for(const k in attrs) n.setAttribute(k,attrs[k]); if(parent) parent.appendChild(n); return n;}
+function fmt(v, d=2){return (v>=0?"+":"−")+Math.abs(v).toFixed(d);}
+
+function scoreOf(scheme, raw){ // uncapped: 50 = typical trial, +10 per SD of the raw sum
+  const q = D.schemes[scheme];
+  return 50 + 10*(raw - q.raw_mean)/q.raw_sd;
+}
+function contributions(ex, scheme){
+  const s = D.schemes[scheme];
+  return ex.dz.map((d,i)=> s.w[i] * (d - s.mu[i]) / s.sd[i]);
+}
+
+function drawEEG(){
+  const ex = exList()[state.ex];
+  const chs = D.channels.filter(c=>state.chs.includes(c));   // keep a stable order
+  const svg = $("eeg"); svg.innerHTML = "";
+  if(!chs.length){ $("eegTitle").textContent="EEG — pick at least one channel"; return; }
+  const W = svg.clientWidth || 700, m = {l:50,r:12,t:6,b:28};
+  const rowH = Math.max(90, Math.min(150, 330/chs.length)), H = m.t+m.b+rowH*chs.length;
+  svg.setAttribute("height",H);
+  const n = ex.eeg[chs[0]].length, tmin = D.tmin, split = Math.round(D.fs*(-tmin));
+  let amp = 0; chs.forEach(c=>ex.eeg[c].forEach(v=>amp=Math.max(amp,Math.abs(v)))); amp = Math.ceil(amp*1.08/5)*5||5;  // shared +-amp
+  const X = i => m.l + (i/(n-1))*(W-m.l-m.r), x0 = X(split);
+  el("rect",{x:m.l,y:m.t,width:x0-m.l,height:H-m.t-m.b,fill:css("--base-bg")},svg);
+  el("rect",{x:x0,y:m.t,width:W-m.r-x0,height:H-m.t-m.b,fill:css("--pain-bg")},svg);
+  const rows = chs.map((c,k)=>{
+    const top = m.t+k*rowH, mid = top+rowH/2, Y = v => mid - v/amp*(rowH/2-6);
+    if(k) el("line",{x1:m.l,x2:W-m.r,y1:top,y2:top,stroke:css("--axis")},svg);
+    el("line",{x1:m.l,x2:W-m.r,y1:mid,y2:mid,stroke:css("--grid")},svg);
+    el("text",{x:m.l-6,y:mid+4,"text-anchor":"end",style:"fill:var(--ink);font-weight:600"},svg).textContent=c;
+    el("text",{x:m.l-6,y:top+12,"text-anchor":"end"},svg).textContent="+"+amp;
+    el("text",{x:m.l-6,y:top+rowH-4,"text-anchor":"end"},svg).textContent="−"+amp;
+    const y = ex.eeg[c];
+    const seg=(a,b,col)=>{let d="";for(let i=a;i<b;i++) d+=(i===a?"M":"L")+X(i).toFixed(1)+" "+Y(y[i]).toFixed(1);
+      el("path",{d,fill:"none",stroke:col,"stroke-width":1.4,"stroke-linejoin":"round"},svg);};
+    seg(0,split+1,css("--base")); seg(split,n,css("--pain"));
+    return {c,y};
+  });
+  for(let t=-1;t<=1;t+=0.5){const xx=X((t-tmin)*D.fs); el("text",{x:xx,y:H-8,"text-anchor":"middle"},svg).textContent=t+" s";}
+  el("line",{x1:x0,x2:x0,y1:m.t,y2:H-m.b,stroke:css("--ink2"),"stroke-width":1,"stroke-dasharray":"4 3"},svg);
+  el("text",{x:x0+5,y:m.t+11},svg).textContent="laser";
+  el("text",{x:11,y:H/2,transform:`rotate(-90 11 ${H/2})`,"text-anchor":"middle"},svg).textContent="µV (1-40 Hz)";
+  const cross = el("line",{y1:m.t,y2:H-m.b,stroke:css("--ink2"),"stroke-width":1,visibility:"hidden"},svg);
+  const hit = el("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:"transparent"},svg);
+  hit.addEventListener("mousemove",e=>{const r=svg.getBoundingClientRect(); const i=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-m.l)/(W-m.l-m.r)*(n-1))));
+    cross.setAttribute("x1",X(i)); cross.setAttribute("x2",X(i)); cross.setAttribute("visibility","visible");
+    showTip(e,`${(tmin+i/D.fs).toFixed(3)} s · ${i<split?"baseline":"pain window"}<br>`+rows.map(r=>`${r.c}: ${r.y[i].toFixed(1)} µV`).join("<br>"));});
+  hit.addEventListener("mouseleave",()=>{cross.setAttribute("visibility","hidden");hideTip();});
+  $("eegTitle").textContent = `EEG at ${chs.join(" + ")} — NRS ${ex.rating.toFixed(1)}, ${ex.power.toFixed(2)} J laser, ${ex.tag}`;
+}
+
+function drawTable(){
+  const ex = exList()[state.ex], c = contributions(ex, state.scheme), s = D.schemes[state.scheme];
+  const order = D.features.map((f,i)=>i).sort((a,b)=>D.features[b].rank-D.features[a].rank);
+  // global scale for contribution bars, so bars are comparable across examples
+  let mx = 0; exList().forEach(e=>contributions(e,state.scheme).forEach(v=>mx=Math.max(mx,Math.abs(v)))); mx = mx||1;
+  const total = c.reduce((a,b)=>a+b,0);
+  const wfmt = w => state.scheme==="rank" ? (w>=0?"+":"−")+Math.abs(w).toFixed(0) : fmt(w,3);
+  let h = `<thead><tr><th>Metric (rank)</th><th>Baseline</th><th>In pain</th><th>Level: baseline ○ → pain ●</th><th>Change (z)</th><th>Weight</th><th>Contribution to score</th></tr></thead><tbody>`;
+  for(const i of order){
+    const f = D.features[i], b = ex.base_pct[i], p = ex.pain_pct[i];
+    const lo = Math.min(b,p), hi = Math.max(b,p), v = c[i], wpx = Math.abs(v)/mx*98;
+    const col = v>=0 ? "var(--up)" : "var(--down)";
+    const bar = v>=0 ? `left:50%;width:${wpx}%;border-radius:0 3px 3px 0` : `right:50%;width:${wpx}%;border-radius:3px 0 0 3px`;
+    h += `<tr data-i="${i}"><td class="name"><b>${f.name}</b> <span class="pct">#${f.rank}</span><small>${f.desc}</small></td>
+      <td class="num">${ex.base[i].toFixed(2)} <span class="pct">${f.unit}</span><br><span class="pct">${b.toFixed(0)}th pct</span></td>
+      <td class="num">${ex.pain[i].toFixed(2)} <span class="pct">${f.unit}</span><br><span class="pct">${p.toFixed(0)}th pct</span></td>
+      <td><div class="track"><div class="seg" style="left:${lo*1.5}px;width:${(hi-lo)*1.5}px"></div>
+        <div class="d" style="left:${b*1.5}px;background:var(--surface);border-color:var(--base);border-width:2px;width:12px;height:12px;box-sizing:border-box"></div>
+        <div class="d" style="left:${p*1.5}px;background:var(--pain)"></div></div></td>
+      <td class="num">${fmt(ex.dz[i])}</td><td class="num">${wfmt(s.w[i])}</td>
+      <td><div class="cbar"><b style="${bar};background:${col}"></b></div><div class="num" style="text-align:right">${fmt(v,3)}</div></td></tr>`;
+  }
+  h += `<tr class="tot"><td colspan="6">Total (sum of contributions)</td><td class="num">${fmt(total,3)} → score ${scoreOf(state.scheme,total).toFixed(0)}</td></tr></tbody>`;
+  $("tbl").innerHTML = h;
+  $("tbl").querySelectorAll("tbody tr[data-i]").forEach(tr=>{
+    const i = +tr.dataset.i, f = D.features[i];
+    tr.addEventListener("mousemove",e=>showTip(e,`<b>${f.name}</b><br>baseline ${ex.base[i].toFixed(3)} (${ex.base_pct[i].toFixed(0)}th pct)<br>pain ${ex.pain[i].toFixed(3)} (${ex.pain_pct[i].toFixed(0)}th pct)<br>correlation with NRS: ${f.r.toFixed(3)} (rank #${f.rank})<br>correlation with laser energy: ${f.r_laser.toFixed(3)} (rank #${f.rank_laser})`));
+    tr.addEventListener("mouseleave",hideTip);});
+  const sc = scoreOf(state.scheme,total);
+  $("score").textContent = sc.toFixed(0); $("marker").style.left = Math.max(0,Math.min(100,(sc-20)/80*100))+"%";
+  $("sum").textContent = fmt(total,3); $("laser").textContent = ex.power.toFixed(2)+" J"; $("nrs").textContent = ex.rating.toFixed(1)+" / 10";
+  $("subj").textContent = `${ex.dataset} · ${ex.subject}`;
+  return sc;
+}
+
+function drawCurve(sc){
+  const svg = $("curve"); svg.innerHTML="";
+  const W = svg.clientWidth||700, H=240, m={l:40,r:14,t:10,b:32};
+  const cv = D.curve[state.scheme], xs = cv.x, ys = cv.mean;
+  const lo = Math.floor((Math.min(...ys,sc)-3)/10)*10, hi = Math.ceil((Math.max(...ys,sc)+3)/10)*10;
+  const X = v => m.l+v/10*(W-m.l-m.r), Y = v => H-m.b-(v-lo)/(hi-lo)*(H-m.t-m.b);
+  for(let g=lo; g<=hi; g+=10){el("line",{x1:m.l,x2:W-m.r,y1:Y(g),y2:Y(g),stroke:css("--grid")},svg);
+    el("text",{x:m.l-6,y:Y(g)+4,"text-anchor":"end"},svg).textContent=g;}
+  for(const x of [0,2,4,6,8,10]) el("text",{x:X(x),y:H-12,"text-anchor":x===10?"end":x===0?"start":"middle"},svg).textContent="NRS "+x;
+  el("path",{d:xs.map((x,i)=>(i?"L":"M")+X(x)+" "+Y(ys[i])).join(" "),fill:"none",stroke:css("--pain"),"stroke-width":2},svg);
+  xs.forEach((x,i)=>{const c=el("circle",{cx:X(x),cy:Y(ys[i]),r:4,fill:css("--pain"),stroke:css("--surface"),"stroke-width":2},svg);
+    const hit=el("circle",{cx:X(x),cy:Y(ys[i]),r:12,fill:"transparent"},svg);
+    hit.addEventListener("mousemove",e=>showTip(e,`NRS ${x} · average score ${ys[i].toFixed(1)}<br>${cv.n[i]} trials`));
+    hit.addEventListener("mouseleave",hideTip);});
+  const ex = exList()[state.ex];
+  el("circle",{cx:X(ex.rating),cy:Y(sc),r:6,fill:css("--up"),stroke:css("--surface"),"stroke-width":2},svg);
+  el("text",{x:X(ex.rating)+10,y:Y(sc)+4,style:"fill:var(--ink)"},svg).textContent="selected trial";
+}
+
+function render(){
+  const sc = drawTable(); drawEEG(); drawCurve(sc);
+  document.querySelectorAll("#examples button").forEach((b,i)=>b.setAttribute("aria-pressed",i===state.ex));
+  document.querySelectorAll("#chans button").forEach(b=>b.setAttribute("aria-pressed",state.chs.includes(b.dataset.c)));
+  document.querySelectorAll("#schemes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===state.scheme));
+}
+exList().forEach((e,i)=>{const b=document.createElement("button"); b.className="chip";
+  b.innerHTML=`NRS ${e.rating.toFixed(1)} <small>${e.tag}</small>`; b.onclick=()=>{state.ex=i;render();}; $("examples").appendChild(b);});
+Object.keys(D.schemes).forEach(k=>{const b=document.createElement("button"); b.className="chip"; b.dataset.k=k; b.textContent=SCHEME_NAME[k];
+  b.onclick=()=>{state.scheme=k;render();}; $("schemes").appendChild(b);});
+D.channels.forEach(c=>{const b=document.createElement("button"); b.className="chip"; b.dataset.c=c; b.textContent=c;
+  b.onclick=()=>{state.chs = state.chs.includes(c) ? state.chs.filter(x=>x!==c) : [...state.chs,c]; render();}; $("chans").appendChild(b);});
+function drawCV(){
+  const t = D.cv, best = Math.max(...Object.values(t.rating).map(v=>v.r));
+  let h = `<thead><tr><th>Weighting</th><th>Weights fit to NRS<br>across trials r</th><th>within person ρ</th><th>Weights fit to laser<br>across trials r</th><th>within person ρ</th></tr></thead><tbody>`;
+  for(const k of Object.keys(D.schemes)){ const a=t.rating[k], b=t.laser_power[k];
+    h += `<tr><td>${SCHEME_NAME[k]}</td><td class="num">${a.r===best?"<b>"+a.r.toFixed(3)+"</b>":a.r.toFixed(3)}</td><td class="num">${a.within.toFixed(3)}</td><td class="num">${b.r.toFixed(3)}</td><td class="num">${b.within.toFixed(3)}</td></tr>`;}
+  $("cvtbl").innerHTML = h + "</tbody>";
+}
+drawCV(); $("ntr").textContent = D.n_trials.toLocaleString();
+addEventListener("resize",render);
+render();
+</script>
+</body>
+</html>

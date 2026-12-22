@@ -1,0 +1,99 @@
+DATASET OPTIONS FOR THE NEXT ANALYSIS
+Checked 23 October 2026. Dataset search only; no reanalysis performed.
+
+We need shared physical stimulus doses, broadband EEG, repeated trials at
+each dose, and enough timing information to assess adaptation. Joules (J)
+measure laser pulse energy; they are not power in watts. Identical energy
+does not imply identical perceived pain.
+
+1. FIRST CHOICE: MUNICH FIXED-ENERGY, TWO-SESSION DATASET (2026)
+
+Tiemann, Bott and colleagues: Neural encoding of pain is robust within but
+unstable between individuals. This is a different cohort from Tiemann 2018.
+166 recruited; the paper analyzed 161 participants with usable paired data.
+Everyone received 2.5, 3.0, 3.5 and 4.0 J: 20 trials per dose per session,
+two sessions approximately a month apart. Acquisition: 64 EEG channels,
+1,000 Hz, 0.016-250 Hz bandwidth. Dose order was pseudorandomized within
+balanced blocks; intervals were 8-12 seconds, the stimulation site moved,
+and a break followed trial 40. There were also 20 familiarization pulses.
+These precautions help but do not establish absence of habituation.
+
+Paper: https://doi.org/10.1371/journal.pbio.3003948
+Data: https://osf.io/z2h86/
+
+Access check: OSF lists three public raw BIDS components (sq2gv, xau2j,
+ehnyr). I inspected participant 001's two-session listings, EEG headers,
+JSON metadata and event logs. Continuous BrainVision recordings are listed;
+metadata confirms the sampling rate and bandwidth. Logs contain stimulus
+codes, actual laser markers, ratings and time stamps. A complete audit of
+code-to-energy mapping and all participants remains to be done after selection.
+I did not download the EEG recordings. The publication analyzed only the
+two highest doses; our question requires extracting all four from raw data.
+
+Assessment: strongest match. It supports separate estimates of variation
+within people, between people, and across sessions. Each dose still has
+only 20 trials per session before artifact rejection, so variance estimates
+will need uncertainty intervals. Sessions should initially be analyzed
+separately, with participant identity preserved across both.
+
+2. BACKUP: NICKEL AND COLLEAGUES, EXPECTATION DATASET (2022)
+
+Temporal-spectral signaling of sensory information and expectations in the
+cerebral processing of pain. Final sample: 48. Shared energies: 3.0/3.5 J.
+160 trials across four runs; 64 sensors, 1,000 Hz, 0.016-250 Hz acquisition.
+Sites moved between pulses. Predictive cues deliberately manipulate pain
+expectation, with unequal trial counts across cue/dose combinations.
+Public EEG-BIDS data and code: https://osf.io/jw8rv/
+Paper: https://doi.org/10.1073/pnas.2116616119
+OSF inventory check confirmed a subject-organized data folder and code.
+
+Assessment: fixed doses and gamma coverage, but only two doses. Useful for
+an independent high-versus-low comparison after accounting for cue and
+run/order; cannot establish a three-level or nonlinear dose trend. Moving
+the stimulation site does not eliminate central adaptation. The paper also
+excluded participants with absent/very low pain during familiarization,
+which matters for between-person variability.
+
+3. CONDITIONAL BACKUP: LI AND COLLEAGUES, EXPECTATION DATASET (2026)
+
+Dynamic expectation strength and precision shape human pain perception
+through shared and dissociable alpha-oscillatory mechanisms.
+72 analyzed participants; fixed 3.25/3.75 J, 160 trials, 32 channels,
+1,000 Hz acquisition with a 0.01-100 Hz bandpass. Sites moved, trial order
+was pseudorandomized, and runs had breaks. Expectations are manipulated.
+Paper: https://doi.org/10.1371/journal.pbio.3003675
+Repository: https://doi.org/10.5281/zenodo.18503056
+
+Assessment: two-dose backup only. The public inventory contains a 1.04 GB
+data/code archive and README. The README describes derived trial tables
+and figure data; continuous raw EEG is NOT established. Do not select it
+for rebuilding all our features until raw EEG availability is confirmed.
+
+4. FOR AN ADAPTATION CHECK, NOT THE MAIN DOSE ANALYSIS: POHLE ET AL. (2025)
+
+Expectation effects on repetition suppression in nociception.
+36 participants; public raw EEG: https://openneuro.org/datasets/ds006374
+Paper: https://doi.org/10.1152/jn.00359.2025
+The design deliberately repeats laser pulses one second apart and reports
+suppression of evoked responses and gamma activity. It is useful for
+investigating repetition effects, but is a poor replacement when the aim
+is to minimize those effects in a graded-intensity experiment.
+
+WHAT I WOULD CHOOSE
+
+The Munich fixed-energy dataset is the clear first choice. The Nickel
+dataset is a reasonable independent two-dose replication. The Li dataset
+remains conditional on raw-data access; Pohle serves a different question.
+
+For the selected dataset, check dose balance over trial order, model
+intensity-by-order effects on both mean and variance, and compare early
+versus late trials. Model those effects within sessions rather than
+assuming randomization removes habituation. Keep within-person trial
+variance distinct from variance of participant means. Fit any learned
+Nurovo score within participant-separated training folds, keeping both
+sessions of a person together, before assessing held-out score variance.
+
+Search exclusions: publications reusing Zhao or our current bsv86 data
+are not independent replacements. Chronic/resting pain and datasets
+without EEG do not answer this controlled-dose question. I have not
+selected a dataset or changed existing analysis/results files.

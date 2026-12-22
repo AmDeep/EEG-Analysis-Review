@@ -1,6 +1,37 @@
 # Baseline-normalized EEG response, the Nurovo Neural Response Score, and variance decomposition
 
-Separate from the EEGNet/DWT classifier pipeline in `../CNN/`. This is a
+## Study guide
+
+Stages 1-16 establish the baseline features and response score. Stages 17-22 test expanded features, rating prediction, personalization and repeatability. Stages 23-28 compare independent datasets and matched processing choices.
+
+| Question | Analysis and results |
+| --- | --- |
+| How well does EEG predict a reported score from 0 to 10? | [Stage 29 training and scoring](stage29_nurovo_pain_score.py) and [validation by study](stage29_pain_score/validation_by_study.csv) |
+| Does laser dose change EEG variance in an independent cohort? | [Stage 30 laser analysis](stage30_public_variance/results.md) |
+| How do clinical ratings and contact heat differ? | [Stage 31 non-laser comparisons](stage31_clinical_nonlaser/results.md) |
+| Does variance change with perception at a fixed dose? | [Stage 32 laser comparisons](stage32_laser_perception/results.md) |
+
+Read within-person and between-person variance separately. At fixed temperature, several EEG bands showed greater trial-to-trial variability for higher pain ratings. That finding alone cannot establish how EEG varies when the administered dose changes.
+
+## Partner-lab analysis
+
+Use Python 3.11 or newer. From this folder, install the packages listed at the top of [the lab script](nurovo_lab_analysis.py). For a synthetic check without participant data, install pytest and run the first command below. The remaining commands use local BrainVision recordings and require a desktop for interactive review.
+
+```sh
+python -m pytest -q test_nurovo_lab_analysis.py
+python nurovo_lab_analysis.py markers --data participants --out markers.csv
+python nurovo_lab_analysis.py preprocess --data participants
+python nurovo_lab_analysis.py run --data participants --windows windows_draft.csv --ratings condition_ratings.csv --skip-preprocess
+```
+
+Use the markers to align task times before preparing the reviewed two-second window manifest. Keep pain ratings in a separate condition table. The script header lists the required columns and explains how to rerun the variance study from saved window features.
+
+Keep participant data, reviewed recordings, fitted models and trial exports local. File names in the reports refer to generated outputs. For the public dataset tests, install the dependencies in `requirements_bsv86.txt` and pytest, then run `python -m pytest -q`.
+
+## Original study design
+
+
+Separate from the EEGNet/DWT classifier pipeline in `../CNNs/`. This is a
 scientific analysis, not a predictive model: for a small, interpretable EEG
 feature set, does the baseline-normalized change track laser stimulus
 intensity, after accounting for subject -- and if there's leftover variance,
@@ -8,7 +39,7 @@ what explains it?
 
 ## Project summary
 
-16 stages, in four arcs:
+The first 16 stages address four questions.
 
 1. **Does it work at all? (Stages 1-2)** Baseline-normalized EEG change
    (response minus each trial's own pre-stimulus window) tracks laser
@@ -49,6 +80,26 @@ what explains it?
    reading given how much of the response is genuine individual variation
    (Stages 3-4). This direction was abandoned in favor of the honestly
    validated, deployable scores from Stages 7-8.
+5. **Was "the features are bad" the real issue? (Stage 17)** A literature
+   pass surfaced 36 feature families Stages 1-16 never tried (time-resolved
+   band power, gamma bursts, periodic/aperiodic separation, phase
+   connectivity/coupling, frontal asymmetry, Riemannian covariance). Adding
+   them and rerunning Stages 2-4 unchanged gave a real, partial win:
+   composite-score r rose 0.494->0.521, consistency eta^2 rose 0.48->0.536,
+   and individual-differences features surviving correction more than
+   doubled (8/20->17/56) -- driven specifically by time-resolved spectral
+   features and a covariance-based measure. Gamma-burst power, phase
+   connectivity, phase-amplitude coupling, and frontal asymmetry all failed
+   to survive significance/consistency filtering despite literature support.
+   Rerunning Stages 10-14's "no intensity involved" methodology with the
+   enriched features left that verdict unchanged (still <4% R^2 every
+   method -- baseline state still doesn't forecast an externally-set
+   stimulus). Folded into the full 678-subject pipeline too: Stage 7's
+   independent Pain_Threshold prediction rose 0.21->0.355 (the cleanest
+   win, since that target isn't EEG-derived at all), Stage 8's deployable
+   population-referenced score rose 0.320->0.392 with better calibration-
+   table separation, and an ensemble with Stage 16's CNN reached r=0.511
+   (CNN alone, unchanged, is still r=0.483).
 
 ## Overview: what each stage answers
 
@@ -70,6 +121,7 @@ what explains it?
 | 14 | `stage14_manifold_intensity_v2.py` | Three more nonlinear methods that (unlike t-SNE) support proper train/test: Kernel PCA, Isomap, LLE | Best is Isomap at 0.8%, still far below PCA's 3.7%. Six methods now agree: baseline EEG doesn't predict upcoming intensity |
 | 15 | `stage15_nurovo_pain_score.py` | A separate, since-dropped push for a much higher R: does adding Stage 6's baseline-predicted sensitivity, or a nonlinear model, beat Stage 8's r=0.320 population-referenced score? | Barely -- ridge+sensitivity_hat: r=0.314 (no real change). A gradient-boosted model scored higher in CV (r=0.377) but inverted the top SD band's calibration (small-n tail overfitting), so ridge was kept as the trustworthy model |
 | 16 | `stage16_full_scale_cnn.py` | Same dropped push: does a raw 28-channel EEG CNN at the FULL 678-subject/29,515-trial scale beat hand-crafted features, reversing Stage 5's negative result? | Yes, meaningfully -- r=0.483 (vs. Stage 15's r=0.314), confirming Stage 5's negative result was a data-size artifact, not a fundamental one. A bigger architecture + more epochs (`stage16_..._b` run) didn't improve on this (r=0.477), suggesting ~0.48 is close to this approach's real ceiling, not a tuning gap. Pursuit of R>0.97 was abandoned here as physiologically unreachable for single-reading EEG-only pain decoding |
+| 17 | `stage17_extract_features.py` | Literature research (gamma bursts, time-frequency decomposition, periodic/aperiodic separation, phase connectivity/coupling, frontal asymmetry, nonlinear complexity, Riemannian covariance) flagged 36 feature families Stages 1-16 never tried. Does adding them close any of the unexplained-variance gap (Stages 2-4), change the "baseline doesn't predict upcoming intensity" verdict (Stages 10-14), or improve the deployable clinical score (Stages 7-8) and its comparison to the CNN (Stage 16)? | Real, partial wins everywhere except Stages 10-14. Within-subject: composite r 0.494->0.521, eta^2 0.48->0.536, FDR-significant individual-differences features 8/20->17/56. Full 9-dataset pool: composite r 0.327->0.377, Pain_Threshold prediction r=0.21->**0.355** (the cleanest win -- an external, non-EEG-derived target), deployable population-referenced score r=0.320->**0.392** with a better-separated calibration table, and hand-crafted+CNN ensemble 0.490->0.511. Stages 10-14's "baseline doesn't predict upcoming intensity" verdict is UNCHANGED (still <4% R^2 every method) -- richer features don't manufacture a signal that isn't there to predict an externally-set stimulus |
 
 Each stage's script produces its own `stageN[_all]_*.csv`/`.png` outputs in
 this directory and `plots/`, referenced in that stage's section below.
@@ -77,7 +129,7 @@ this directory and `plots/`, referenced in that stage's section below.
 ## Pipeline (Stages 1-2)
 
 ```text
-../CNN/build_epochs.py --tmin -1.0 --tmax 1.0
+../CNNs/build_epochs.py --tmin -1.0 --tmax 1.0
         |
         +--> nurovo_epochs_baseline.npz   (baseline [-1,0), response [0,1))
         |
@@ -350,7 +402,7 @@ tabular modeling. That's the target for Stage 5.
 target and SAME subject-grouped folds for a fair comparison: predict
 `stage4_trial_residuals.csv`'s `residual` column from (a) ridge regression on
 the ~20 hand-crafted baseline features, vs. (b) a compact EEGNet-style CNN
-(reusing `../CNN/train_eegnet.py`'s architecture/training loop directly)
+(reusing `../CNNs/train_eegnet.py`'s architecture/training loop directly)
 reading the raw 28-channel x 1s baseline waveform.
 
 **Result: ridge r=0.330 beats the CNN's r=0.268.** The hand-crafted features
@@ -771,7 +823,7 @@ lower headline number: a calibration table you can trust beats a correlation
 you can't.
 
 `stage16_full_scale_cnn.py` tried the one genuinely untried lever: a raw
-28-channel EEGNet-style CNN (reusing `../CNN/train_eegnet.py`'s architecture)
+28-channel EEGNet-style CNN (reusing `../CNNs/train_eegnet.py`'s architecture)
 on the FULL 678-subject, 29,515-trial pool, predicting laser_power directly
 from the whole baseline+response window -- not just Stage 5's single Cz
 channel / baseline-only / 11k-trial residual target. Result: **r=0.483**,
@@ -804,11 +856,227 @@ that generalizes to a new patient -- not something to ship as a clinical
 metric. Stages 7-8's r=0.21-0.33, honestly validated and requiring no known
 stimulus, remain the deployable result.
 
+## Stage 17: is "the features are bad" actually the bottleneck?
+
+A literature research pass (laser-evoked-potential and EEG-pain-decoding
+papers) flagged several feature families Stages 1-16 never computed, each
+tied to a specific, named finding rather than a general "try more stuff":
+
+- **Gamma-burst power**: Stage 1's "gamma" feature averages 30-100 Hz power
+  over the whole 1-second window; the literature-reported marker is a
+  transient 60-90 Hz burst at 150-250 ms post-stimulus, diluted to near-
+  nothing by a whole-window average.
+- **Time-resolved band power** (a lightweight time-frequency decomposition):
+  bandpass + Hilbert-envelope power in 5 time bins per band, instead of one
+  whole-window average, so the N1/N2/gamma-burst/P2/desynchronization
+  sequence isn't blurred into a single number.
+- **Periodic/aperiodic separation**: a log-log linear fit to the Welch PSD
+  (FOOOF/specparam-style, done by hand since neither package is installed --
+  a plain OLS fit over 2-40 Hz, not knee- or peak-aware) giving an aperiodic
+  exponent and offset, since existing band-power features conflate true
+  oscillations with this arousal-linked background slope.
+- **Frontal phase connectivity and coupling**: phase-locking value (PLV, not
+  the more volume-conduction-robust wPLI) between Fz-Pz and Fp1-Fp2, and
+  Tort's phase-amplitude-coupling modulation index (theta phase -> gamma
+  amplitude) at Fz -- scalp EEG can't record limbic structures directly, so
+  these are the standard frontal/parietal cortical proxies that literature
+  uses for that claim.
+- **Frontal beta/gamma power asymmetry** (Fp2 vs. Fp1), **peak alpha
+  frequency** at Oz (the thalamocortical-dysrhythmia "alpha slowing" marker),
+  **Higuchi fractal dimension**, and **beta-envelope coefficient of
+  variation**.
+- **A Riemannian covariance feature**: each trial's 8-channel (Fp1, Fp2, Fz,
+  C3, Cz, C4, Pz, Oz) covariance matrix summarized as its Riemannian distance
+  from the population-mean covariance, plus its log-determinant -- a compact
+  summary of whole-head covariance structure, not a full tangent-space
+  embedding.
+
+`stage17_extract_features.py` computes all of these (36 new base features,
+`<name>_baseline`/`<name>_response`, same contract as Stage 1's extractor) on
+the within-subject cohort (124 subjects, 10,984 trials), and the existing
+Stage 2-4 scripts were rerun UNCHANGED on top of the enriched 56-feature set
+(`stage17_results.csv`, `stage17_score_*`, `stage17_consistency_*`,
+`stage17_variance_*`) for a direct, apples-to-apples before/after comparison.
+
+**Results: a real, if partial, win.**
+
+| Check | Stage 2-4 (20 features) | Stage 17 (56 features) |
+|---|---|---|
+| Composite-score CV r vs. laser_power (Stage 2) | 0.494 +/- 0.031 | **0.521 +/- 0.034** |
+| Consistency eta^2 (Stage 3) | 0.48 | **0.536** |
+| Breusch-Pagan / Levene heteroscedasticity (Stage 4) | p=3e-51 / p=1e-74 | p=1e-46 / p=4e-78 (still real, same magnitude) |
+| Slope variance share of between-subject variance (Stage 4) | 17% | 16.9% (unchanged -- same "accelerate, don't plateau" story) |
+| Baseline features surviving FDR-corrected individual-differences test (Stage 4) | 8 / 20 | **17 / 56** |
+
+Of the 18 features Stage 2's selection kept this time (same recipe: p<1e-3,
+subject-consistency>=0.8, greedy-drop |r|>0.95 redundant pairs), **9 are
+brand new** -- exactly half the composite score. The winners were
+specifically `cov_logdet_z` (the Riemannian/covariance feature),
+`aperiodic_offset_z`, `higuchi_fd_z`, and the first two (of five) time-
+resolved bins for theta, alpha, and beta power (`theta_tfr_bin1/2_z`,
+`alpha_tfr_bin1/2_z`, `beta_tfr_bin1/2_z` -- bins 1-2 cover roughly 0-400 ms
+post-stimulus, the N1-N2-P2/gamma-burst-era window; bins 3-5, 400-1000 ms,
+didn't survive). In Stage 4's individual-differences table, several of these
+same time-resolved alpha bins newly appear as FDR-significant predictors of a
+subject's fitted sensitivity slope, alongside the original theta/alpha-ratio
+finding.
+
+**What did NOT survive**, despite direct literature support: gamma-burst
+power, all four PLV connectivity features, the phase-amplitude-coupling
+feature, both frontal-asymmetry features, peak alpha frequency, frontal theta
+permutation entropy, and beta-envelope CVUE. These either weren't
+significant at p<1e-3, weren't subject-consistent enough (>=0.8), or were
+dropped as redundant -- a genuine negative result for this specific
+implementation/dataset, not a dismissal of the underlying literature (phase-
+based connectivity/coupling estimates are known to be noisy at a 250-sample,
+single-trial window; a longer response window or trial-averaging might
+recover them).
+
+**Bottom line on Stages 2-4**: "the features are bad" was a real, partially-
+correct hypothesis -- time-resolved spectral features and a covariance-based
+summary measurably improved both the predictive score and the individual-
+differences explanation. It is not a complete fix: Stage 4's core findings
+(real heteroscedasticity, real slope heterogeneity, "accelerate not plateau")
+are unchanged.
+
+### Does the enriched feature set change the Stages 10-14 verdict (no intensity involved at all)?
+
+Rerunning Stage 10b/11/12/13/14's exact methodology -- PCA, t-SNE, UMAP,
+Kernel PCA, Isomap, LLE on baseline-ONLY features, mapped against
+laser_power -- with the enriched 56-feature set (same within-subject cohort):
+
+| Method | Original (20 features) | Stage 17 (56 features) |
+|---|---|---|
+| PCA, cross-validated regression | R^2=1.4% (linear) / **3.7%** (Random Forest) | R^2=**2.0%** (linear) / 1.6% (Random Forest) |
+| t-SNE (in-sample only) | R^2=0.3% | R^2=0.56% |
+| UMAP, cross-validated | R^2=0.4% | R^2=**1.8%** |
+| Kernel PCA, cross-validated | R^2=0.4% | R^2=**2.7%** |
+| Isomap, cross-validated | R^2=0.8% | R^2=**2.4%** |
+| LLE, cross-validated | R^2=0.35% | R^2=1.4% |
+
+**Verdict unchanged, with one honest wrinkle.** Every method still lands under
+4% -- resting brain state still doesn't forecast an externally-set stimulus
+intensity, which makes physical sense. Four of six methods roughly doubled
+(still negligible in absolute terms); PCA+Random Forest actually went *down*
+(3.7%->1.6%), suggesting the 36 new, mostly-noisy features diluted what the
+top principal components capture for that particular model -- reported as-is
+rather than cherry-picking the methods that improved.
+(`stage17_pca_baseline_only_*`, `stage17_pca_vs_intensity_*`,
+`stage17_pca_regression_*`, `stage17_manifold_tsne_umap_*`,
+`stage17_manifold_other_*`.)
+
+### Folding the enriched features into the full 9-dataset, 678-subject pipeline
+
+The same 36 features were extracted for the full pool
+(`features_baseline_response_expanded_all.csv`, `stage17_extract_features.py
+--input nurovo_epochs_baseline_all.npz`) and run through Stages 2, 7, and 8
+unchanged, plus an ensemble test against Stage 16's already-trained CNN
+(reusing its saved out-of-fold predictions, no retraining needed):
+
+| Check | Original | Stage 17 (expanded features) |
+|---|---|---|
+| Full-pool composite score CV r vs. laser_power (Stage 2, all 9 datasets) | 0.327 | **0.377** |
+| Baseline EEG -> independently-measured Pain_Threshold, CV r (Stage 7) | 0.21 | **0.355** |
+| Population-referenced deployable score CV r (Stage 8 -- the actual clinical deliverable) | 0.320 | **0.392** |
+| Stage 8 calibration table, band means (0-1/1-2/2-3/3+ SD) | 3.28 / 3.35 / 3.49 / 3.83 J | 3.27 / 3.33 / **3.74** / **3.97** J (better separated, more trials land in the 3+ band: 370 vs. 131) |
+| Ensemble: expanded hand-crafted score + Stage 16 CNN | 0.490 (old hand-crafted + CNN) | **0.511** |
+
+Every one of these improved, and **Stage 7's jump is the most important one**:
+r=0.21->0.355 is a big relative gain on a target that's genuinely external to
+the EEG data (an independently-measured psychophysical pain threshold, not
+another EEG-derived number), so it's the cleanest evidence that the new
+features captured real signal, not just a better fit to this project's own
+scoring conventions. The CNN (r=0.483, unchanged, not retrained here) is
+still the strongest single model, but the gap to the hand-crafted approach
+narrowed (0.314/0.320 -> 0.377/0.392), and the best overall result is now the
+ensemble of the two (r=0.511).
+(`stage17_all_score_*`, `stage17_healthy_norm_*`,
+`stage17_population_deviation_*`, `stage17_vs_stage16_comparison.csv`.)
+
+### Rerunning Stage 6 (baseline-predicted sensitivity) on the enriched features
+
+`stage6_standardized_score.py --scored stage17_score_scored_trials.csv --blups
+stage17_variance_subject_blups.csv --output-prefix stage17_standardized`, run
+unchanged: leave-one-subject-out sensitivity prediction fell to **r=0.237**
+(was 0.439). The script's printed "-17.6% reduction" is not meaningful -- it
+compares against Stage 4's hard-coded 0.02202 slope variance, but the Stage 17
+score has its own no-covariate slope variance (0.02755). Nested-CV diagnostics
+(ridge alpha chosen inside each LOO fold; optionally FDR feature selection
+inside each fold too), all against the Stage 17 score's fitted slopes:
+
+| Baseline feature set | LOO r, alpha=1 | LOO r, nested alpha | slope-variance reduction |
+|---|---|---|---|
+| Original 20 | 0.371 | 0.370 | 14.5% |
+| All 56 | 0.237 | 0.334 | 12.0% |
+| All 56, in-fold FDR selection | -- | 0.343 | 12.2% |
+
+**Verdict: the new features do not help predict who is more sensitive.** 56
+features over 124 subjects overfits at alpha=1; with honest regularization
+they still do slightly worse than the original 20. The Stage 17 gains are in
+tracking the response itself, not in explaining between-subject sensitivity.
+The original Stage 6 result (r=0.439, ~21% of slope variance) stays the best.
+
+## Stage 19: does correcting for the growing variance improve prediction?
+
+`stage19_variance_correction.py` compares, on held-out subjects (GroupKFold,
+28,448 rated trials, Stage 18's 14 delta-z features), predicting laser_power
+and NRS rating with: ridge and gradient boosting baselines; inverse-variance
+weighted refits (sigma^2 modeled from inner out-of-fold residuals, Duan-
+smeared, clipped weights); and a generative inverse model, score ~
+N(mu(L), sigma(L)^2), predicting the posterior mean of L, with a pooled-sigma
+version as the control.
+
+**Result: no variance correction helps.** Every method lands within +/-0.015
+r of plain ridge for both targets (laser r 0.349-0.364, NRS r 0.318-0.334;
+`stage19_cv_results.csv`). Modeling sigma(L) directly only shifts error
+between intensity ranges. Error is largest at BOTH ends of the target range
+(`stage19_mae_by_target_quintile.csv`), which is regression to the mean from a
+weak per-trial signal, not a variance problem. Reweighting noise can't add
+signal.
+
+Follow-up checks on the out-of-fold predictions (`stage19_oof_predictions.csv`):
+- Averaging k trials from the same person at the same intensity raises r
+  (laser 0.36 -> 0.52 at k=10) but barely moves MAE -- the remaining error
+  is a stable per-person offset, consistent with Stage 4.
+- Calibrating that offset from a person's first n trials with known target
+  (empirical-Bayes shrunk mean residual), on the 124 subjects with many
+  intensities (where early trials don't give the answer away): laser r
+  0.57 -> 0.64, within +/-0.5 J 44% -> 49% (n=5); NRS r 0.36 -> 0.42 (n=5).
+  On all 9 datasets the gain looks far larger (laser r 0.37 -> 0.72), but
+  that's mostly because a between-subjects subject's first trials reveal
+  their fixed intensity -- not a usable estimate.
+
+## Stage 20: using each person's own baseline recording
+
+Target deployment: every patient has their own baseline (pre-stimulus) EEG, but no
+rated test stimuli. `stage20_baseline_personalization.py` asks whether that baseline
+can replace Stage 19's rated calibration. Gradient boosting, GroupKFold on subject,
+28,448 trials / 677 subjects (`stage20_cv_results.csv`):
+
+- **A person's baseline profile does not predict their offset.** Adding the
+  28-number profile (mean + SD of each metric over their baseline windows)
+  gains nothing beyond study identity (model D vs. B), and the two-stage
+  "predict the offset from baseline" model (E) does nothing (laser r 0.364 ->
+  0.372). The apparent gain from the profile alone (C, laser r 0.364 -> 0.435
+  on all 9 datasets) is the profile identifying the study, which in 7/9
+  datasets gives away the fixed intensity. A dataset one-hot (B) is a control
+  only -- it is not available for a new patient.
+- **Normalizing against the person's baseline distribution does help.**
+  `stage20b_personal_z_ablation.py` (no dataset label, no profile): expressing
+  each metric as (response - person's baseline mean) / person's baseline SD,
+  alongside the usual per-trial version (model H), raises NRS r 0.334 ->
+  0.359 and within-person rho 0.338 -> 0.372 (66% of 676 people improve,
+  Wilcoxon p < 1e-4); laser r 0.364 -> 0.394, within-person rho 0.602 -> 0.622
+  (124 people, p < 1e-4). `stage20b_within_person_tests.csv`.
+- **With trial averaging** (`stage20c_averaging.py`): averaging 5 stimuli per
+  reading with model H gives NRS r = 0.429, MAE 1.36, 43% within +/-1 NRS
+  (single trial, current model: r = 0.334, MAE 1.82, 32%).
+
 ## Running it
 
 ```bash
-# 1. Build the baseline-inclusive epoch tensor (from ../CNN/)
-python ../CNN/build_epochs.py --root ../data --labels "../../Data Analysis/lep_eda_output/labels_combined.csv" \
+# 1. Build the baseline-inclusive epoch tensor (from ../CNNs/)
+python ../CNNs/build_epochs.py --root ../data --labels "../../Data Analysis/lep_eda_output/labels_combined.csv" \
     --tmin -1.0 --tmax 1.0 --out nurovo_epochs_baseline.npz
 
 # 2. Extract features
@@ -876,6 +1144,35 @@ python stage15_nurovo_pain_score.py --features features_normalized_all.csv --hea
 # 20. Stage 16 (dropped R>0.97 push): raw 28-channel CNN, full 678-subject pool, vs laser_power
 python stage16_full_scale_cnn.py --epochs-npz nurovo_epochs_baseline_all.npz --hand-crafted-scored stage15_scored_trials.csv \
     --output-prefix stage16
+
+# 21. Stage 17: expanded feature extraction (36 new literature-grounded features), within-subject cohort
+python stage17_extract_features.py --input nurovo_epochs_baseline.npz --output features_baseline_response_expanded.csv
+python stage1_baseline_normalization.py --input features_baseline_response_expanded.csv --output features_normalized_expanded.csv
+python stage1_intensity_analysis.py --input features_normalized_expanded.csv --output stage17_results.csv
+
+# 21b. Rerun Stages 2-4 UNCHANGED on the enriched feature set, for a direct before/after comparison
+python stage2_neural_response_score.py --features features_normalized_expanded.csv --results stage17_results.csv --output-prefix stage17_score
+python stage3_consistency_analysis.py --scored stage17_score_scored_trials.csv --results stage17_results.csv --output-prefix stage17_consistency
+python stage4_variance_decomposition.py --scored stage17_score_scored_trials.csv --output-prefix stage17_variance
+
+# 21c. Stage 17: rerun Stages 10b/11/12/13/14's "no intensity involved" methodology with the enriched features
+python stage10_pca_variance.py --features features_normalized_expanded.csv --all-baseline-features --output-prefix stage17_pca_baseline_only
+python stage10_pca_variance.py --features features_normalized_expanded.csv --all-baseline-features --target-col laser_power --output-prefix stage17_pca_vs_intensity
+python stage12_pca_regression_intensity.py --features features_normalized_expanded.csv --output-prefix stage17_pca_regression
+MPLBACKEND=Agg python stage13_manifold_intensity.py --features features_normalized_expanded.csv --output-prefix stage17_manifold_tsne_umap
+MPLBACKEND=Agg python stage14_manifold_intensity_v2.py --features features_normalized_expanded.csv --output-prefix stage17_manifold_other
+
+# 21d. Stage 17: same expanded features, full 9-dataset/678-subject pool, folded into Stages 2/7/8
+python stage17_extract_features.py --input nurovo_epochs_baseline_all.npz --output features_baseline_response_expanded_all.csv
+python stage1_baseline_normalization.py --input features_baseline_response_expanded_all.csv --output features_normalized_expanded_all.csv
+python stage1_intensity_analysis.py --input features_normalized_expanded_all.csv --output stage17_results_all.csv
+python stage2_neural_response_score.py --features features_normalized_expanded_all.csv --results stage17_results_all.csv --output-prefix stage17_all_score
+python stage7_healthy_norm_score.py --data-root ../data --features features_normalized_expanded_all.csv --output-prefix stage17_healthy_norm
+python stage8_population_deviation_score.py --features features_normalized_expanded_all.csv --healthy-norm stage17_healthy_norm_healthy_norm_reference.csv \
+    --feature-list-from stage17_all_score_weights.csv --output-prefix stage17_population_deviation
+# then: merge stage17_population_deviation_scored_trials.csv with stage16_cnn_predictions.csv on
+# [dataset, global_subject, epoch] and fit a ridge ensemble under the same GroupKFold CV (see
+# stage17_vs_stage16_comparison.csv) -- no CNN retraining needed, Stage 16's OOF predictions are reused directly.
 ```
 
 ## First-run result (ds005293 + ds005473, 124 subjects, 10,984 trials)
@@ -886,3 +1183,283 @@ RMS/variance/std rise, spectral/sample entropy and Hjorth mobility fall while
 Hjorth complexity rises, mostly with high subject consistency (>0.9) and a
 significant nonlinear (quadratic) component. See `stage1_results.csv` for the
 full table.
+
+## Stage 23: independent broadband nociceptive EEG replication (2026-10-23)
+
+Open **the Stage 23 report (`stage23_bsv86/report.html`, generated locally)** for the independent
+dataset results, confidence intervals, plots, and sensitivity tables. Existing
+Zhao outputs and the Stage 18 demonstration have not been overwritten.
+
+### Dataset selection and suitability
+
+Selected **[Brain mediators of pain, OSF bsv86](https://osf.io/bsv86/)**,
+associated with [Tiemann et al., Nature Communications (2018)](https://www.nature.com/articles/s41467-018-06875-x).
+The analysis uses only `Paradigm1_Perception`: 51 participants, 60 laser
+stimuli each, with 20 trials at each of three individually calibrated levels.
+The trigger workbook explicitly identifies S1/S2/S3 as intensity commands and
+L1 as actual laser application. Commands precede the laser by approximately
+one second; aligning to the command would invalidate the baseline/response split.
+
+All 51 downloaded raw headers confirm 1000 Hz acquisition and a 250 Hz
+hardware low-pass. Analysis preserves 1–100 Hz, including gamma; it does not
+reuse the time-domain 30 Hz derivatives. Raw data total 4.64 GB, and SHA-256
+checksums are verified against OSF metadata. The raw files contain 62 scalp
+channels plus ocular/auxiliary channels; the recording reference FCz is
+restored before average referencing. Actual channel availability is audited
+rather than inferred from the paper's montage description.
+
+The published procedure interleaves intensities, varies intervals, and moves
+the laser spot to reduce adaptation. However, **absence of habituation is not
+established**. The full experiment has four tasks. An audit of all 203 task
+marker files reconstructs perception-block position: 13 participants first,
+14 second, 12 third, 12 fourth. Sensitivity analyses therefore include the
+first-block-only cohort, previous exposure, trial order, early/late halves,
+and exclusion of initial trials. Even the first-block group underwent the
+study's preliminary calibration.
+
+Other limitations: these are personalized ordinal intensities, not shared
+Joule doses; individual trial energies are not provided in the downloaded
+release. The analysis never substitutes ordinal levels for actual Joules in
+its interpretation. The legacy `laser_power`/NPZ `power` fields contain 1/2/3
+**solely for compatibility**. Some rating comments appear before the paper's
+stated response-cue delay, so their timestamps are not accepted as precise
+speech onset. Both a 600 ms window and a delayed-comment subset are checked.
+Gamma can still include muscle activity; preserved bandwidth does not prove
+that high-frequency activity is cortical. The preparation is automated,
+rather than a recreation of the authors' manual artifact curation.
+
+For the original Zhao data, the [data descriptor](https://www.nature.com/articles/s41597-025-05900-1)
+distinguishes the final 30 Hz derivatives from raw recordings and earlier
+100 Hz preprocessing. Thus, the old gamma results need re-evaluation from
+raw data; the acquisition itself was not universally limited to 30 Hz.
+
+### Analysis and results
+
+The focal rerun covers Stage 1 mean-response mixed models, Stage 3 consistency
+and spread, Stage 4 random-slope/individual-difference analyses, Stage 17
+expanded features, Stage 18 rank/correlation/ridge scores, and personal-baseline
+normalization. Historical CNN and other exploratory prediction branches are
+outside this focal intensity/variance replication.
+
+- 3,060 trials acquired; **2,950 retained** by the primary ±150 µV amplitude
+  screen. Retained low/medium/high counts: 999/983/968. All 51 ICA fits converged.
+- **73 feature measures**: the original and expanded families, the review
+  features, an additional low-gamma diagnostic, and exploratory delta measures.
+  Gamma above 30 Hz is retained. Correlated or duplicate measures are not
+  interpreted as independent discoveries.
+- Primary score: the **Stage 18 14-feature ridge recipe**, refit within each
+  training fold. Three shuffled, subject-held-out five-fold fits are averaged.
+  Feature scaling, signs, ranks, weights, and score calibration are learned
+  from training subjects only. Fixed feature families avoid the historical
+  global supervised feature-selection step. The expanded ridge comparison
+  uses Stage 17 features, excluding cohort-referenced Riemannian distance.
+- Baseline normalization uses each person's retained, unlabeled baseline
+  windows. This assumes a batch of baseline recordings; it is not an estimate
+  for a baseline-naive first trial. Missing feature values are training-mean
+  imputed after scaling.
+- Variance is separated into **across-person spread of subject-level means**
+  and **within-person repeated-trial variance**. Primary variance comparisons
+  require at least eight retained trials at every level: 50 participants qualify.
+  Bootstrap intervals resample whole participants with their levels paired.
+  FDR correction treats feature and score families separately within each analysis.
+
+The strong, general variance-growth result **does not replicate** here:
+
+| Primary Stage 18 ridge score | High / low variance ratio | 95% subject-bootstrap CI |
+|---|---:|---:|
+| Across people, using subject-level means | 1.24 | 0.96–1.66 |
+| Within people, geometric mean trial-variance ratio | 1.03 | 0.88–1.21 |
+
+Held-out intensity correlation is weak (`r=0.041`; rating correlation `r=0.150`).
+This limits the negative conclusion: it is not proof that physiological
+variance cannot increase. Across-person score SD rises descriptively, but
+the primary interval includes no change. Time/exposure adjustment, the
+600 ms window, amplitude-screen sensitivity, and a single common training
+reference do not establish a general score-variance effect.
+
+No feature has a corrected within-person variance increase. One exploratory
+measure, absolute 1–4 Hz power normalized to baseline SD, has increased
+across-person dispersion (ratio 1.73, CI 1.39–2.36, q=0.0045). Short-window
+delta estimates can reflect the evoked waveform as well as oscillatory power;
+this is not evidence for a general increase across EEG bands. Some feature
+mean responses are significant, including N2–P2 amplitude, which is a separate
+finding from variance growth. Random-slope model results are available in
+`stage23_bsv86/stage4_random_slopes.csv`; their boundary LRT p-values are approximate.
+
+### Reproduction
+
+Dependencies are pinned in `requirements_bsv86.txt`; the completed run uses
+the workspace-local `.venv-bsv86` environment. On Windows, after creating that
+environment and installing the pinned dependencies:
+
+```powershell
+.\.venv-bsv86\Scripts\python.exe stage23_fetch_bsv86.py --all-markers
+.\.venv-bsv86\Scripts\python.exe stage23_fetch_bsv86.py --only-eeg
+.\.venv-bsv86\Scripts\python.exe stage23_bsv86_prepare.py --block-order-only
+.\.venv-bsv86\Scripts\python.exe stage23_bsv86_prepare.py
+.\.venv-bsv86\Scripts\python.exe stage23_bsv86_features.py
+.\.venv-bsv86\Scripts\python.exe stage23_bsv86_analysis.py
+.\.venv-bsv86\Scripts\python.exe stage23_bsv86_models.py
+.\.venv-bsv86\Scripts\python.exe stage23_bsv86_qc.py
+.\.venv-bsv86\Scripts\python.exe stage23_bsv86_analysis.py --report-only
+.\.venv-bsv86\Scripts\python.exe -m unittest test_stage23_bsv86.py
+```
+
+The downloader resumes partial files and reuses checksum-verified files.
+Preparation and extraction reuse completed artifacts; remove only the relevant
+generated artifacts if intentionally changing preprocessing or extraction.
+Network retrieval uses `curl.exe` with system TLS certificates and requires
+public HTTPS access. Local cache directories avoid writes to user/global
+package caches. Artifact alignment, finite features, event timing, bandwidth,
+ICA convergence, synthetic variance recovery, and held-out-label independence
+are checked. Raw recordings live under `data_bsv86/`, while all new analysis
+outputs live under `stage23_bsv86/`.
+
+## Stage 24: matched final filtering and targeted response windows
+
+See **[the short follow-up explanation](stage24_matched/results_explained.txt)**,
+filtering/window comparison figure (`stage24_matched/filtering_and_targeted_results.png`, generated locally),
+and side-by-side dataset trends (`stage24_matched/matched_dataset_trends.png`, generated locally).
+
+This follow-up uses published N2 (180–210 ms), P2 (290–320 ms), and gamma
+(70–90 Hz, 150–350 ms) windows without tuning them to observed outcomes.
+The gamma estimate uses 250 ms Hann windows centered every 20 ms and the
+Cz/FCz/C2 ROI. Baseline gamma windows lie wholly before stimulus onset.
+Comparisons include raw/baseline-corrected ERP amplitudes, matched baseline
+window subtraction, per-person baseline-SD normalization, and gamma raw power
+and response/baseline ratios. Gamma is excluded from the Zhao comparison
+because its saved epochs already have a 30 Hz low-pass.
+
+The final common filter is a fourth-order Butterworth 1–30 Hz bandpass applied
+forward/backward to cached epochs, at a common 250 Hz sampling rate. The two
+within-person Zhao cohorts are read from the available pooled tensor:
+124 participants and 10,984 trials. The matched review-feature comparison
+uses the same eight electrode sites, with 13 features after excluding gamma.
+For three-level scoring, each Zhao participant's minimum, nearest-to-midrange,
+and maximum observed energies are selected by energy alone (6,268 trials).
+This harmonizes category count, not physical dose or reported pain. Earlier
+artifact correction and continuous-filter histories remain different between
+studies; epoch-edge and resampling effects remain limitations of this final-
+processing comparison. It is not a fully harmonized raw-data reanalysis.
+
+Filtering alone does not recover the strong voltage-SD trend in bsv86. Focused
+ERP means do increase: participant-weighted P2-minus-N2 means are 4.50, 5.13,
+and 5.95 µV at low/medium/high intensity. Held-out score correlations rise
+from 0.041 (original 14 features) to 0.079 (ERP means) and 0.082 (ERP plus
+gamma). Applying baseline-SD normalization to the focused ERP-plus-gamma
+features yields r=0.064, so the improvement cannot be attributed to response
+windows alone. These are exploratory model comparisons, not clinical validation.
+
+The focused ERP-plus-gamma score shows increased **across-person** variance
+(high/low ratio 1.55, participant-bootstrap CI 1.16–2.20, paired-dispersion
+FDR q≈0.043 within the seven-score follow-up family). **Within-person** trial
+variance does not increase (ratio 0.98, CI 0.88–1.09). The across-person result
+weakens under per-person baseline-SD normalization (ratio 1.37, dispersion
+q≈0.129). This qualifies the original broad-feature result; it does not imply
+general variance growth across all features or within-person trials. FDR
+families differ from Stage 23 and should not be treated as interchangeable.
+
+Run using the existing `.venv-bsv86` environment:
+
+```powershell
+.\.venv-bsv86\Scripts\python.exe stage24_matched_measurements.py
+.\.venv-bsv86\Scripts\python.exe stage24_matched_analysis.py
+.\.venv-bsv86\Scripts\python.exe -m unittest test_stage24_matched.py
+```
+
+Measurements reuse complete CSV caches. Main numerical outputs are
+`mean_trends.csv`, `score_comparison.csv`, and `variance_comparison.csv` under
+`stage24_matched/`. Score confidence intervals resample complete participants
+while keeping their out-of-fold predictions fixed; models are not refitted
+inside each bootstrap draw. Five checks cover fixed ERP timing/polarity,
+short gamma detection, low-pass behavior, energy-based selection, and the
+independence of held-out predictions from those participants' labels.
+
+## Stage 25: Munich fixed-energy reanalysis
+
+The replacement dataset is the public Munich cohort at <https://osf.io/z2h86/>,
+described in <https://doi.org/10.1371/journal.pbio.3003948>. Its released pain
+recordings comprise 165 people and 327 sessions (165 first visits, 162 second
+visits). Everyone receives the same four energies: 2.5, 3.0, 3.5, and 4.0 J.
+The README's isolated 3.4 J entry conflicts with the event dictionary and paper;
+the analysis follows the dictionary's 3.5 J assignment. Subject 077 has no
+released pain recording, beyond the README's stated missing second visit.
+
+`stage25_fetch_munich.py` retrieves cached public OSF inventories and resumes
+size/SHA256-verified recordings. Pain recordings occupy about 79.37 GB; resting
+recordings are not needed. `stage25_munich_prepare.py` caches each session's
+broadband preprocessing, original/expanded/review features, 600 ms window
+check, artifact QC, and event audit independently. Actual Laser markers define
+time zero. Aborted commands, interrupted runs, and invalid or ambiguous ratings
+are retained in the audit; only delivered pulses define exposure order.
+
+`stage25_munich_analysis.py` refits the original seven score families and a
+secondary fixed-window ERP/gamma score. Both sessions of each person stay in
+the same validation fold. Baseline normalization is within person and session.
+Primary tests compare high/low within-person trial variance and across-person
+variance of dose means separately for each session. Four-dose trend tests,
+order/carryover adjustment, early/late comparisons, baseline/raw-scale checks,
+artifact thresholds, demographic adjustment, and common-reference holdouts
+are included. The bootstrap preserves paired doses and treats fitted held-out
+scores as fixed. `stage25_munich/protocol.json` records the analysis choices.
+
+Run with the existing pinned environment:
+
+```powershell
+.\.venv-bsv86\Scripts\python.exe stage25_fetch_munich.py --download-eeg
+.\.venv-bsv86\Scripts\python.exe stage25_munich_prepare.py --workers 2
+.\.venv-bsv86\Scripts\python.exe stage25_munich_analysis.py
+.\.venv-bsv86\Scripts\python.exe -m unittest test_stage25_munich
+```
+
+Preparation and analysis also accept `--watch` to run during downloads.
+Completion is explicitly marked by `stage25_munich/analysis_complete.json`.
+The final plain-text explanation is written both under `stage25_munich/` and
+to `dataset_and_results_explained.txt`; tables and PNG/PDF plots stay in the
+new directory. Subset files under `stage25_munich/smoke/` are validation runs,
+not full-cohort results. The previous `data_bsv86/` raw download was removed
+at the user's request; previous results/scripts and small provenance files
+remain available under Stage 23.
+
+## Stage 26: Nickel 2022 two-dose replication (OSF jw8rv)
+
+48 people, fixed 3.0 / 3.5 J laser, 80 trials per dose over four runs, with a
+75/25 expectation-cue manipulation. Same lab/hardware as Munich, so
+`stage26_nickel_prepare.py` reuses the Stage 25 preprocessing and features
+unchanged (runs concatenated before ICA). Variance growth replicates: score
+across-person ratio 3.42 (CI 2.20-5.32), within-person 1.45 (1.27-1.66),
+Breusch-Pagan x1.34 (p=0.0003); 45/75 features with increasing across-person
+variance. Cue-adjusted, same-cue and congruent-only checks agree. See
+`stage26_nickel/dataset_and_results_explained.txt`.
+
+## Stage 27: ds006897 contact-heat dataset (Coll lab, OpenNeuro)
+
+41 people, two individually calibrated temperatures (median 45.0 / 47.0 C),
+80 trials each, rhythmic visual flicker on 3/4 of trials. The EEG score does
+not decode temperature (held-out r=0.02; 0.06 with a secondary 3 s window), so
+no variance growth is detectable (within-person 0.94, BP p=0.21; 0/75 features).
+Ratings separate the temperatures strongly but their variance does not grow.
+Data audit: six headers are 1000 Hz despite eeg.json saying 500 (resampled);
+sub-049/050 EEG ends before their event logs. See
+`stage27_coll/dataset_and_results_explained.txt`.
+
+## Stage 28: cross-dataset comparison
+
+`stage28_compare_datasets.py` recomputes the same variance ratios and
+Breusch-Pagan/Levene tests from trial-level held-out scores for Zhao, bsv86,
+Munich (both visits), Nickel and ds006897, plus a floor check (people who felt
+the lowest dose). Variance growth appears wherever the score responds to
+intensity (Zhao, Munich, Nickel) and is absent where it does not (bsv86,
+ds006897). It is mostly people spreading apart (3-33x) rather than noisier
+trials (1.45-1.8x), and it survives removing people with 0 ratings at the
+lowest dose. Read `stage28_comparison/results_explained.txt` and
+`stage28_comparison/variance_comparison_forest.png`.
+
+```powershell
+$py = "$HOME\.venvs\nurovo\Scripts\python.exe"   # pinned env, Python 3.13 (old .venv-bsv86 base was removed)
+& $py stage26_fetch_nickel.py; & $py stage26_nickel_prepare.py --watch; & $py stage26_nickel_analysis.py
+& $py stage27_fetch_coll.py;   & $py stage27_coll_prepare.py --watch;   & $py stage27_coll_analysis.py
+& $py stage28_compare_datasets.py
+```
+Raw EEG is downloaded to `~/nurovo_raw` (outside OneDrive) and each person's raw
+files are deleted as soon as their features are written.

@@ -1,0 +1,46 @@
+DS006897 (COLL LAB, CONTACT HEAT) DATASET AND RESULTS
+
+Question: does a hotter (more painful) stimulus increase EEG-feature or Nurovo-score variance?
+Processed cohort: 41 people, 5851 retained trials (+/-150 uV).
+Two individually calibrated temperatures, 80 trials each: median 45.0 vs 47.0 C (median gap 1.8 C). Not shared doses.
+Rhythmic visual flicker (10/20/40 Hz) accompanied 3/4 of trials, balanced across temperatures.
+Source: https://openneuro.org/datasets/ds006897 ; paper: https://doi.org/10.1097/j.pain.0000000000004044
+
+PRIMARY STAGE 18 RIDGE SCORE (held-out people)
+  Variance ratio high/low: across-person 1.760 (CI 0.950-2.960, q=0.67); within-person 0.938 (CI 0.867-1.013, q=0.349).
+  Breusch-Pagan style: residual variance x0.949 (person-clustered p=0.215); within-person only x0.949 (p=0.215). Levene p=0.385.
+  Held-out correlation: level r=0.019; rating r=0.018.
+  Features with q<0.05 increasing variance (75 tested): 0 across people; 0 within people; BP total 1; BP within 1.
+
+PAIN RATINGS (0-10)
+  Variance ratio: across-person 0.969 (CI 0.602-1.553, q=0.717); within-person 0.843 (CI 0.643-1.113, q=0.247).
+  Breusch-Pagan style: x1.025 (p=0.835).
+
+SENSITIVITY CHECKS (primary score)
+  flicker_adjusted: across-person 1.801 (CI 0.972-3.028, q=0.648); within-person 0.922 (CI 0.847-1.000, q=0.285).
+  control_no_flicker: across-person 0.601 (CI 0.297-1.211, q=0.416); within-person 0.954 (CI 0.826-1.105, q=0.853).
+  order_adjusted: across-person 1.738 (CI 0.951-2.920, q=0.697); within-person 0.935 (CI 0.866-1.011, q=0.314).
+  strict_100uv: across-person 2.106 (CI 0.988-4.043, q=0.487); within-person 0.939 (CI 0.869-1.014, q=0.412).
+  early_half: across-person 2.707 (CI 1.468-5.176, q=0.0515); within-person 0.897 (CI 0.824-0.976, q=0.0812).
+  late_half: across-person 0.908 (CI 0.453-1.877, q=0.998); within-person 1.002 (CI 0.881-1.132, q=0.981).
+  larger_temperature_gap: across-person 2.225 (CI 1.209-3.887, q=0.274); within-person 0.889 (CI 0.809-0.975, q=0.104).
+  no_amplitude_rejection: across-person 1.419 (CI 0.830-2.087, q=0.964); within-person 0.947 (CI 0.878-1.024, q=0.484).
+
+SECONDARY 3 s WINDOW (-3..0 s baseline vs 0..3 s response)
+  Held-out correlation: level r=0.060; rating r=0.053.
+  Variance ratio high/low: across-person 1.846 (CI 0.938-3.318, q=0.222); within-person 0.997 (CI 0.913-1.083, q=0.973).
+  Breusch-Pagan style: x1.008 (p=0.83).
+  Features with q<0.05 increasing variance: 0 across, 0 within (of 72).
+  flicker_adjusted_3s: across-person 1.958 (CI 0.987-3.506, q=0.185); within-person 0.986 (CI 0.897-1.078, q=0.94).
+  control_no_flicker_3s: across-person 2.117 (CI 1.096-3.638, q=0.202); within-person 1.029 (CI 0.902-1.171, q=0.784).
+
+Data audit: sub-044..049 headers are 1000 Hz (eeg.json says 500); resampled to 500 Hz.
+sub-049 and sub-050 EEG files end before their event logs; 76 and 73 trials outside the recording were dropped.
+
+HOW TO READ
+Across-person = spread of each person's mean at a level. Within-person = trial-to-trial spread at a level.
+Ratios >1 mean more variation at the hotter level. CIs resample whole people; scores are held-out and fixed.
+Calibration targets each person's own pain levels, which by design shrinks across-person differences
+relative to shared physical doses (Munich/Nickel). Contact heat has a slower, less synchronous onset than
+laser, so evoked-potential features are expected to be weaker. Epochs lock to the thermode trigger.
+Raw EEG was deleted after feature extraction; rerun stage27_fetch_coll.py to restore it.

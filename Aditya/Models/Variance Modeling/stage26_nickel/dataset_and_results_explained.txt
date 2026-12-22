@@ -1,0 +1,38 @@
+NICKEL 2022 DATASET AND RESULTS
+
+Question: does increasing laser pulse energy increase EEG-feature or Nurovo-score variance?
+Processed cohort: 48 people, 7600 retained trials (+/-150 uV).
+Doses fixed across participants: 3.0 J and 3.5 J, 80 trials each over four runs.
+Expectation cues (75/25) were manipulated, so the low dose is mostly low-cued and vice versa.
+Source: https://osf.io/jw8rv/ ; paper: https://doi.org/10.1073/pnas.2116616119
+
+PRIMARY STAGE 18 RIDGE SCORE (held-out people)
+  Variance ratio 3.5/3.0 J: across-person 3.418 (CI 2.213-5.236, q=2.03e-06); within-person 1.450 (CI 1.266-1.658, q=5.17e-06).
+  Breusch-Pagan style: residual variance x1.339 high vs low (person-clustered p=0.000252); within-person only x1.355 (p=0.000825). Levene p=1.86e-18.
+  Held-out correlation: dose r=0.316; rating r=0.483.
+  Features with q<0.05 increasing variance (75 tested): 45 across people; 20 within people; BP total 20; BP within 20.
+
+PAIN RATINGS (0-100 NRS)
+  Variance ratio: across-person 3.448 (CI 1.929-6.543, q=2.22e-05); within-person 2.508 (CI 2.020-3.110, q=9.52e-11).
+  Breusch-Pagan style: x1.882 (p=6.84e-08).
+
+SENSITIVITY CHECKS (primary score)
+  cue_adjusted: across-person 3.452 (CI 2.189-5.476, q=1.38e-05); within-person 1.446 (CI 1.262-1.657, q=6.64e-06).
+  same_cue_HE: across-person 3.057 (CI 1.978-4.856, q=3.41e-05); within-person 1.479 (CI 1.241-1.750, q=9.54e-05).
+  same_cue_LE: across-person 3.774 (CI 2.403-5.921, q=2.76e-06); within-person 1.389 (CI 1.200-1.613, q=0.000138).
+  congruent_only: across-person 3.339 (CI 2.150-4.959, q=4.76e-07); within-person 1.466 (CI 1.267-1.699, q=1.42e-05).
+  order_adjusted: across-person 3.478 (CI 2.224-5.387, q=2.33e-06); within-person 1.360 (CI 1.185-1.550, q=9.54e-05).
+  strict_100uv: across-person 3.497 (CI 2.181-5.666, q=7.09e-06); within-person 1.454 (CI 1.278-1.653, q=1.93e-06).
+  early_runs_1_2: across-person 2.476 (CI 1.585-3.763, q=3.29e-05); within-person 1.392 (CI 1.167-1.642, q=0.000777).
+  late_runs_3_4: across-person 5.533 (CI 3.425-9.022, q=7.76e-06); within-person 1.323 (CI 1.165-1.509, q=0.000302).
+  exclude_catch_trials: across-person 3.405 (CI 2.248-5.142, q=2.43e-06); within-person 1.460 (CI 1.275-1.673, q=4.31e-06).
+  no_amplitude_rejection: across-person 3.713 (CI 2.132-6.283, q=9.99e-06); within-person 1.459 (CI 1.276-1.665, q=2.79e-06).
+
+HOW TO READ
+Across-person = spread of each person's mean at a dose. Within-person = trial-to-trial spread at a dose.
+Ratios >1 mean more variation at 3.5 J than 3.0 J. CIs resample whole people; scores are held-out and fixed.
+Only two doses: no dose-trend or curvature test is possible. The dose step (0.5 J) is small.
+Same-cue analyses compare doses within one cue type, removing the cue confound at the cost of unequal trial counts.
+The -1..0 s baseline follows the cue by >=1.5 s and may contain anticipatory activity.
+Preprocessing matches Stage 25 (Munich) exactly; ratings are verbal, entered at about 3 s.
+Raw EEG was deleted after feature extraction; rerun stage26_fetch_nickel.py to restore it.

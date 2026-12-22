@@ -1,0 +1,105 @@
+CROSS-DATASET COMPARISON: DOES EEG / NUROVO-SCORE VARIANCE GROW WITH STIMULUS INTENSITY?
+(Stage 28, 17 November 2026. Two new datasets added: Nickel 2022 and ds006897.)
+
+QUESTION
+Does the spread of EEG features and of the held-out Nurovo score increase as the
+stimulus gets stronger (heteroscedasticity), and is this consistent across datasets?
+
+DATASETS (all recomputed here with ONE code path: stage28_compare_datasets.py)
+  Zhao (Stage 24)     laser, 124 within-person people, 3 per-person energies, 30 Hz derivative only
+  bsv86 (Stage 23)    laser, 51 people, 3 individually calibrated levels
+  Munich (Stage 25)   laser, 165 people x 2 visits, 4 shared doses 2.5-4.0 J
+  Nickel 2022 (NEW)   laser, 48 people, 2 shared doses 3.0/3.5 J, 80 trials each; expectation cues (75/25)
+                      https://osf.io/jw8rv/ ; https://doi.org/10.1073/pnas.2116616119
+  ds006897 (NEW)      CONTACT HEAT, 41 people, 2 individually calibrated temperatures (median 45.0 vs 47.0 C),
+                      80 trials each, visual flicker on 3/4 of trials
+                      https://openneuro.org/datasets/ds006897 ; https://doi.org/10.1097/j.pain.0000000000004044
+Both new datasets use the Munich preprocessing and the same 75 features and score recipe.
+
+WHAT IS MEASURED (highest vs lowest intensity)
+  Across-person ratio: variance of people's mean score at high / at low. "Do people spread apart?"
+  Within-person ratio: geometric mean of each person's trial variance, high / low. "Is each person noisier?"
+  Breusch-Pagan ratio: residual variance high / low after removing each person's offset (Stage 4 style),
+                       p from person-clustered regression. Levene across levels is also reported.
+  95% CIs resample whole people. Held-out scores are fixed (not refit per resample).
+
+HEADLINE: NUROVO SCORE
+                         effect*  across-person         within-person        Breusch-Pagan
+  Zhao                    3.30    22.6 (15.7-32.3)      1.78 (1.53-2.07)     2.21  p<1e-13
+  bsv86                   0.10     1.24 (0.95-1.66)     1.03 (0.88-1.21)     1.03  p=0.72
+  Munich visit 1          1.32    32.9 (24.6-44.7)      1.58 (1.45-1.73)     1.74  p<1e-20
+  Munich visit 2          1.38    23.6 (17.9-31.0)      1.54 (1.41-1.70)     1.75  p<1e-13
+  Nickel 2022 (new)       0.81     3.42 (2.20-5.32)     1.45 (1.27-1.66)     1.34  p=0.0003
+  ds006897 (new)          0.03     1.76 (0.95-2.91)     0.94 (0.87-1.02)     0.95  p=0.21
+  * median within-person standardized high-minus-low score difference: how well the score
+    separates the two intensities at all.
+
+  FEATURES with significantly increasing variance (q<0.05, of ~75; across / within people):
+    Munich v1 60/22, Munich v2 61/21, Nickel 45/20, bsv86 1/0, ds006897 0/0 (Zhao: 10/2 of 13).
+
+WHAT THIS MEANS
+1. Variance growth REPLICATES in an independent shared-dose laser dataset. Nickel shows it even
+   for a small 0.5 J step. It is not driven by the expectation cue: cue-adjusted, same-cue-only
+   and congruent-only analyses all give about 3.0-3.8x across people and 1.4-1.5x within people.
+   It also survives trial-order adjustment, stricter artifact rejection, early/late runs and no
+   rejection (stage26_nickel/dataset_and_results_explained.txt).
+
+2. Variance growth appears only where the score actually responds to intensity. The two null
+   datasets (bsv86, ds006897) are the two where the held-out score barely separates the
+   intensities (effect 0.10 and 0.03; ds006897 held-out r=0.02). You cannot see the spread of a
+   response grow if there is no measurable response. Both also calibrate intensity to each person,
+   which by design removes much of the between-person sensitivity difference. These nulls are
+   therefore NOT evidence that heteroscedasticity is absent there.
+
+3. Most of the growth is people spreading apart, not trials getting noisier. Across-person ratios
+   (3-33x) dwarf within-person ratios (1.45-1.8x). This matches Stage 4: people differ in how
+   steeply they respond (slope heterogeneity), so they fan out at high intensity. Trial-to-trial
+   noise grows too, but modestly.
+
+4. It is NOT a floor artifact. At the lowest dose, 34-36% of Munich and 18% of Nickel ratings are 0,
+   so non-responders could crowd the bottom. Keeping only people who rated the lowest dose above
+   zero on >=90% of trials (30-38 Munich, 29 Nickel), score variance still grows
+   (Munich 23-31x across, 1.45-1.66x within; Nickel 2.45x across, 1.35x within; all BP p<0.02).
+
+5. Pain ratings behave differently from the score. Rating variance grows in Munich and Nickel but
+   about half of the within-person growth disappears once floor (0-rating) people are removed
+   (Munich v1 3.65x -> 1.94x). In ds006897, ratings separate the temperatures strongly (effect 2.25)
+   yet show no variance growth (0.97x across, 0.84x within), with almost no 0 ratings (2.6%).
+   Rating heteroscedasticity is partly a scale-floor effect; EEG-score heteroscedasticity is not.
+
+ds006897 SPECIFICS (contact heat)
+  The EEG score does not decode the calibrated temperature (held-out r=0.02), even though people
+  rate the hotter stimulus clearly higher. A secondary 3 s window (contact heat lasts seconds)
+  does not change this (r=0.06; no feature with increasing variance). Flicker-adjusted and
+  no-flicker control trials agree. A 1.8 C calibrated step with slow contact-heat onsets gives
+  far weaker EEG intensity information than laser pulses.
+
+CAVEATS
+- Ratio sizes are not directly comparable across designs: dose spans differ (0.5 J in Nickel vs
+  1.5 J in Munich), and some cohorts have 2 levels while others have 3-4.
+- Calibrated vs shared doses coincide with lab/stimulus differences, so "calibration removes
+  growth" is plausible but not isolated here.
+- The Zhao numbers come from the 30 Hz derivative (13 features, no gamma), not raw EEG.
+- ds006897 audit: sub-044..049 headers are 1000 Hz although eeg.json says 500 (resampled).
+  sub-049 and sub-050 EEG files end before their event logs (76 and 73 trials dropped).
+- Across-person variance includes sampling noise of each person's mean; within-person counts
+  per level are similar across levels, so this mainly inflates both ends equally.
+
+PRACTICAL TAKEAWAY FOR MODELING
+The growing variance is mostly a stable per-person sensitivity difference. Per-person
+calibration or random slopes target it directly. Per-trial variance weighting does not, which is
+consistent with Stage 19, where weighting gave no gain. Expect extra uncertainty at high
+intensity for a new person until their sensitivity is known.
+
+FILES (stage28_comparison/)
+  results_explained.txt            this file
+  variance_comparison_forest.png   score and rating ratios with CIs, all cohorts plus floor checks
+  sd_by_level_all_datasets.png     across- and within-person SD at every level, every cohort
+  comparison_summary.csv           one row per cohort x {score, rating}
+  comparison_feature_counts.csv    how many features show increasing/decreasing variance
+  comparison_all_metrics.csv       every feature, every cohort, all tests
+  comparison_per_level_spread.csv  per-level means/SDs
+New per-dataset results: stage26_nickel/ and stage27_coll/ (dataset_and_results_explained.txt in each).
+Reproduce: stage26_fetch_nickel.py -> stage26_nickel_prepare.py -> stage26_nickel_analysis.py;
+           stage27_fetch_coll.py -> stage27_coll_prepare.py -> stage27_coll_analysis.py;
+           stage28_compare_datasets.py. Raw EEG was deleted after feature extraction.
