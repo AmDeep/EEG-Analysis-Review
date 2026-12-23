@@ -55,3 +55,11 @@ variance_study/
 !stage45_reference/screen.csv
 !stage45_reference/utility.csv
 !stage45_reference/personalized.csv
+
+stage47_hidden/*.local.*
+!stage47_hidden/recovery.csv
+!stage47_hidden/ratings.csv
+!stage47_hidden/sensitivity.csv
+!stage47_hidden/gain.csv
+!stage47_hidden/transfer.csv
+!stage47_hidden/short.csv

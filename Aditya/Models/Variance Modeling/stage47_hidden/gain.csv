@@ -1,0 +1,13 @@
+test,region,mode,train_people,test_people,mae
+Zhao,central,alone,8,81,2.131178
+Zhao,central,gain,8,81,2.200083
+Zhao,frontal,alone,8,81,2.236707
+Zhao,frontal,gain,8,81,2.256475
+Zhao,Cz,alone,8,81,2.228222
+Zhao,Cz,gain,8,81,2.204043
+Tiemann,central,alone,81,8,2.276517
+Tiemann,central,gain,81,8,2.269281
+Tiemann,frontal,alone,81,8,2.399942
+Tiemann,frontal,gain,81,8,2.338792
+Tiemann,Cz,alone,81,8,2.294082
+Tiemann,Cz,gain,81,8,2.280609
