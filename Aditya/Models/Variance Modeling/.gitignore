@@ -52,3 +52,6 @@ variance_study/
 !stage43_waveform/by_study.csv
 !stage43_waveform/repeatability.csv
 !stage43_waveform/template_specificity.csv
+!stage45_reference/screen.csv
+!stage45_reference/utility.csv
+!stage45_reference/personalized.csv
