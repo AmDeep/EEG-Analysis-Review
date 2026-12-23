@@ -44,3 +44,7 @@ variance_study/
 !stage39_temporal/validation.csv
 !stage39_temporal/repeatability.csv
 !stage40_refit/results.csv
+!stage41_increment/results.csv
+!stage41_increment/by_study.csv
+!stage42_raw/raw_comparison.csv
+!stage42_raw/equal_coverage.csv
