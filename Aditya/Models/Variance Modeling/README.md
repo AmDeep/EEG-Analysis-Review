@@ -1,6 +1,6 @@
 # Baseline-normalized EEG response, the Nurovo Neural Response Score, and variance decomposition
 
-## Results through Stage 42
+## Results through Stage 44
 
 Start with the [refit results](stage40_refit/README.md). In matched laser comparisons EEG tracked pain direction above chance. The larger model did not reliably beat raw N2-P2 amplitude. In an independent resting EEG cohort the observed improvement over the training mean was 0.12 points, with a refit interval from -0.31 to 0.33. These results do not validate clinical use.
 
@@ -11,6 +11,7 @@ Start with the [refit results](stage40_refit/README.md). In matched laser compar
 | Can EEG track change within a person at a fixed stimulus? | [35-37 - Matched events and change detection](STAGES_35_37.md) |
 | Does resting EEG track improvement or worsening? | [38 - Follow-up](stage38_clinical/README.md) |
 | Do time-based features transfer to neuropathic pain? | [39 - External validation](stage39_temporal/README.md) |
+| Does personal peak timing improve tracking? | [43-44 - Waveforms and templates](stage43_waveform/README.md) |
 | Does voltage spread add information beyond amplitude? | [41-42 - Matched EEG comparisons](stage41_increment/README.md) |
 | What holds up after resampling and retraining? | [40 - Refit analysis](stage40_refit/README.md) |
 

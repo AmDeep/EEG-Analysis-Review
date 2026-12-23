@@ -12,7 +12,7 @@ This repository contains a reproducible, leakage‑aware pipeline and explorator
 
 ## Pain tracking studies
 
-[Aditya's variance study](Aditya/Models/Variance%20Modeling/README.md) covers reported pain, experimental stimuli and resting EEG. The [Stage 40 analysis](Aditya/Models/Variance%20Modeling/stage40_refit/README.md) tests which findings persist after retraining on resampled participants. [Stages 41 and 42](Aditya/Models/Variance%20Modeling/stage41_increment/README.md) test whether voltage spread improves on peak amplitude.
+[Aditya's variance study](Aditya/Models/Variance%20Modeling/README.md) covers reported pain, experimental stimuli and resting EEG. The [Stage 40 analysis](Aditya/Models/Variance%20Modeling/stage40_refit/README.md) tests which findings persist after retraining on resampled participants. [Stages 41 and 42](Aditya/Models/Variance%20Modeling/stage41_increment/README.md) test whether voltage spread improves on peak amplitude. [Stages 43 and 44](Aditya/Models/Variance%20Modeling/stage43_waveform/README.md) evaluate personal peak timing.
 
 ## Repo structure (top-level)
 ```

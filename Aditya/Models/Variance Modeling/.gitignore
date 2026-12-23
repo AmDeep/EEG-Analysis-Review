@@ -48,3 +48,7 @@ variance_study/
 !stage41_increment/by_study.csv
 !stage42_raw/raw_comparison.csv
 !stage42_raw/equal_coverage.csv
+!stage43_waveform/comparisons.csv
+!stage43_waveform/by_study.csv
+!stage43_waveform/repeatability.csv
+!stage43_waveform/template_specificity.csv
