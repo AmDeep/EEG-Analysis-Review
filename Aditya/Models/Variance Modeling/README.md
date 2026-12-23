@@ -1,5 +1,28 @@
 # Baseline-normalized EEG response, the Nurovo Neural Response Score, and variance decomposition
 
+## Results through Stage 40
+
+Start with the [refit results](stage40_refit/README.md). In matched laser comparisons EEG tracked pain direction above chance. The larger model did not reliably beat raw N2?P2 amplitude. In an independent resting EEG cohort the observed improvement over the training mean was 0.12 points, with a refit interval from ?0.31 to 0.33. These results do not validate clinical use.
+
+| Question | Report |
+|---|---|
+| Does calibration persist across visits? | [33 ? Munich](stage33_munich/README.md) |
+| How do high-pain errors change across studies? | [34 ? Transfer and flags](stage34_transfer/README.md) |
+| Can EEG track change within a person at a fixed stimulus? | [35?37 ? Matched events and change detection](STAGES_35_37.md) |
+| Does resting EEG track improvement or worsening? | [38 ? Follow-up](stage38_clinical/README.md) |
+| Do time-based features transfer to neuropathic pain? | [39 ? External validation](stage39_temporal/README.md) |
+| What holds up after resampling and retraining? | [40 ? Refit analysis](stage40_refit/README.md) |
+
+### Reproducing the later analyses
+
+Run from this directory. Use Python 3.11+ with NumPy, pandas, SciPy, scikit-learn, joblib, threadpoolctl and MNE. For the earlier estimator, match the scikit-learn version used when training. Load trusted bundles only. Participant-level inputs, predictions and fitted models stay local. The reports link to aggregate tables.
+
+- Stages 33?36 use the Stage 29 Zhao bundle and the one-second trial tables from Stages 23 and 25?27. Stage 35 also uses the public Li table from Stage 30 and fixed-heat inputs from Stage 31. Run each report's scripts in numerical order.
+- Stage 37 and the laser part of Stage 40 use the Stage 23, 25 and 26 tables and the local Stage 18 feature and NRS tables. They fit a new detector without loading the Stage 29 bundle.
+- For clinical analyses, place the [Heitmann](https://osf.io/a8bpx/) participant table in `stage31_clinical_nonlaser/heitmann_participants.tsv` and run `python stage31_clinical_nonlaser/extract_heitmann.py` to create the resting window cache. The historical split is defined by the nine recovered recordings listed in Stage 38 code. The analysis accepts the complete cache or the original two-folder layout.
+- Run `python stage39_extract.py` for the independent [Mendeley v4](https://data.mendeley.com/datasets/yj52xrfgtz/4) data. This downloads about 554 MB to temporary storage and checks the input hashes. Run `python stage39_temporal.py` and then `python stage40_refit.py`. Stage 40 needs both laser and clinical inputs.
+- For synthetic checks without participant files, run `python -B -m pytest -q test_stage40_refit.py`.
+
 ## Study guide
 
 Stages 1-16 establish the baseline features and response score. Stages 17-22 test expanded features, rating prediction, personalization and repeatability. Stages 23-28 compare independent datasets and matched processing choices.

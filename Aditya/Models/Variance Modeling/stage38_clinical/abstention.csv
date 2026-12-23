@@ -1,0 +1,13 @@
+model,rule,group,n,abstained,correct,opposite,false_move,worse_hits,better_hits
+paired,full,all,41,0,26,7,8,5,21
+paired,full,recovered,6,0,2,3,1,0,2
+paired,halves_agree,all,41,8,20,5,8,2,18
+paired,halves_agree,recovered,6,1,2,2,1,0,2
+unrated_direction,full,all,41,0,21,12,8,6,15
+unrated_direction,full,recovered,6,0,0,5,1,0,0
+unrated_direction,halves_agree,all,41,17,16,4,4,5,11
+unrated_direction,halves_agree,recovered,6,4,0,1,1,0,0
+beta_direction,full,all,41,0,23,10,8,6,17
+beta_direction,full,recovered,6,0,2,3,1,0,2
+beta_direction,halves_agree,all,41,17,14,5,5,3,11
+beta_direction,halves_agree,recovered,6,1,1,3,1,0,1

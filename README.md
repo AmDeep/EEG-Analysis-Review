@@ -10,9 +10,13 @@ This repository contains a reproducible, leakage‑aware pipeline and explorator
 
 ---
 
+## Pain tracking studies
+
+[Aditya?s variance study](Aditya/Models/Variance%20Modeling/README.md) covers reported pain, experimental stimuli and resting EEG. The [Stage 40 analysis](Aditya/Models/Variance%20Modeling/stage40_refit/README.md) tests which findings persist after retraining on resampled participants.
+
 ## Repo structure (top-level)
 ```
-Aditya/                 EDA and feature-extraction scripts
+Aditya/                 EDA, feature extraction and EEG modeling
   Feature Extraction/   CSV feature matrices and lep_feature_extraction.py
   Initial EDA/          EDA scripts and PNG figures
 Amar/                   Notebooks and reproducible LOSO ablation script

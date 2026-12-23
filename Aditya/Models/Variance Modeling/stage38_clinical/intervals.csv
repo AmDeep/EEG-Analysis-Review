@@ -1,0 +1,5 @@
+model,new,n,covered,width,excludes_prior
+prior_only,False,35,32,6.308400275166325,1
+prior_only,True,6,5,6.3890008437676356,0
+paired,False,35,31,5.588635336128017,1
+paired,True,6,3,5.609374754649591,0
